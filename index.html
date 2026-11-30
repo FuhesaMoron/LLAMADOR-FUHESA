@@ -213,6 +213,13 @@
       line-height: 1.15;
     }
 
+    .turno-actual.es-numero-recepcion {
+      font-size: clamp(3.6rem, 6.2vw, 6.2rem);
+      line-height: 1;
+      letter-spacing: 2px;
+      color: #f8fafc;
+    }
+
     .turno-actual.es-tanda {
       font-size: clamp(1.15rem, 1.8vw, 1.75rem);
       line-height: 1.24;
@@ -429,7 +436,6 @@
     const db = getDatabase(app);
 
     let audioCtx = null;
-    let audioHabilitadoPorUsuario = false;
 
     function habilitarAudioDesdeInteraccion() {
       if (!audioCtx) {
@@ -438,7 +444,6 @@
       if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
-      audioHabilitadoPorUsuario = true;
       btnFullscreen.classList.remove("audio-pendiente");
     }
 
@@ -549,6 +554,7 @@
     document.addEventListener("mousemove", ocultarBotonInactivo);
 
     let ultimosTimestamps = {};
+    let timersParpadeo = {};
 
     onValue(ref(db, 'sectores'), (snapshot) => {
       if (snapshot.exists()) {
@@ -561,9 +567,14 @@
           const cardEl = document.getElementById(`card-${nombreSector}`);
 
           if (datos && datos.identificador) {
-            valEl.textContent = datos.identificador;
+            const textoId = String(datos.identificador).trim();
+            valEl.textContent = textoId;
+
+            const esNumeroRecepcion = nombreSector === "Recepcion" && /^\d+$/.test(textoId);
+            valEl.classList.toggle("es-numero-recepcion", esNumeroRecepcion);
+
             const esTanda = nombreSector === "Extraccion" && (
-              String(datos.identificador).includes("•") || String(datos.identificador).length > 22
+              textoId.includes("•") || textoId.length > 22
             );
             valEl.classList.toggle("es-tanda", esTanda);
             
@@ -572,7 +583,7 @@
             
             destEl.innerHTML = `${textoDestino}<br>${textoTipo}`;
 
-            cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas", "parpadeando");
+            cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas");
 
             if (datos.tipo === "Club de Donantes") {
               cardEl.classList.add("prioridad-club");
@@ -585,8 +596,9 @@
             if (datos.timestamp && datos.timestamp !== ultimosTimestamps[nombreSector]) {
               ultimosTimestamps[nombreSector] = datos.timestamp;
               
+              clearTimeout(timersParpadeo[nombreSector]);
               cardEl.classList.add("parpadeando");
-              setTimeout(() => {
+              timersParpadeo[nombreSector] = setTimeout(() => {
                 cardEl.classList.remove("parpadeando");
               }, 5000);
 
@@ -594,7 +606,7 @@
             }
           } else {
             valEl.textContent = "--";
-            valEl.classList.remove("es-tanda");
+            valEl.classList.remove("es-tanda", "es-numero-recepcion");
             destEl.innerHTML = "Aguarde su llamado";
             cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas", "parpadeando");
           }
