@@ -214,7 +214,7 @@
     }
 
     .turno-actual.es-numero-recepcion {
-      font-size: clamp(3.6rem, 6.2vw, 6.2rem);
+      font-size: clamp(3.3rem, 5.6vw, 5.6rem);
       line-height: 1;
       letter-spacing: 2px;
       color: #f8fafc;
@@ -437,17 +437,35 @@
 
     let audioCtx = null;
 
-    function habilitarAudioDesdeInteraccion() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-      btnFullscreen.classList.remove("audio-pendiente");
+    function escaparHtml(texto) {
+      return String(texto || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    document.addEventListener("pointerdown", habilitarAudioDesdeInteraccion, { once: false });
+    function asegurarAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function habilitarAudioDesdeInteraccion() {
+      const ctx = asegurarAudioContext();
+      if (ctx && ctx.state !== 'suspended') {
+        btnFullscreen.classList.remove("audio-pendiente");
+      }
+    }
+
+    document.addEventListener("pointerdown", habilitarAudioDesdeInteraccion, { passive: true });
 
     function iconoClima(codigoWmo) {
       if (codigoWmo === 0) return "☀️";
@@ -552,66 +570,76 @@
       }, 5000);
     }
     document.addEventListener("mousemove", ocultarBotonInactivo);
+    ocultarBotonInactivo();
 
     let ultimosTimestamps = {};
     let timersParpadeo = {};
 
+    function limpiarTarjetaSector(nombreSector) {
+      const valEl = document.getElementById(`val-${nombreSector}`);
+      const destEl = document.getElementById(`dest-${nombreSector}`);
+      const cardEl = document.getElementById(`card-${nombreSector}`);
+      if (!valEl || !destEl || !cardEl) return;
+
+      valEl.textContent = "--";
+      valEl.classList.remove("es-tanda", "es-numero-recepcion");
+      destEl.innerHTML = "Aguarde su llamado";
+      cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas", "parpadeando");
+      delete ultimosTimestamps[nombreSector];
+      clearTimeout(timersParpadeo[nombreSector]);
+    }
+
     onValue(ref(db, 'sectores'), (snapshot) => {
-      if (snapshot.exists()) {
-        const sectores = snapshot.val();
+      const sectores = snapshot.exists() ? (snapshot.val() || {}) : {};
 
-        ["Recepcion", "Entrevista", "Extraccion"].forEach(nombreSector => {
-          const datos = sectores[nombreSector];
-          const valEl = document.getElementById(`val-${nombreSector}`);
-          const destEl = document.getElementById(`dest-${nombreSector}`);
-          const cardEl = document.getElementById(`card-${nombreSector}`);
+      ["Recepcion", "Entrevista", "Extraccion"].forEach(nombreSector => {
+        const datos = sectores[nombreSector];
+        const valEl = document.getElementById(`val-${nombreSector}`);
+        const destEl = document.getElementById(`dest-${nombreSector}`);
+        const cardEl = document.getElementById(`card-${nombreSector}`);
 
-          if (datos && datos.identificador) {
-            const textoId = String(datos.identificador).trim();
-            valEl.textContent = textoId;
+        if (datos && datos.identificador && String(datos.identificador).trim() !== "") {
+          const textoId = String(datos.identificador).trim();
+          valEl.textContent = textoId;
 
-            const esNumeroRecepcion = nombreSector === "Recepcion" && /^\d+$/.test(textoId);
-            valEl.classList.toggle("es-numero-recepcion", esNumeroRecepcion);
+          const esNumeroRecepcion = nombreSector === "Recepcion" && /^(T-)?\d+$/i.test(textoId);
+          valEl.classList.toggle("es-numero-recepcion", esNumeroRecepcion);
 
-            const esTanda = nombreSector === "Extraccion" && (
-              textoId.includes("•") || textoId.length > 22
-            );
-            valEl.classList.toggle("es-tanda", esTanda);
-            
-            let textoDestino = datos.consultorio || nombreSector;
-            let textoTipo = datos.tipo ? `<span class="etiqueta-tipo">${datos.tipo}</span>` : '';
-            
-            destEl.innerHTML = `${textoDestino}<br>${textoTipo}`;
+          const esTanda = nombreSector === "Extraccion" && (
+            textoId.includes("•") || textoId.length > 22
+          );
+          valEl.classList.toggle("es-tanda", esTanda);
 
-            cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas");
+          const textoDestino = escaparHtml(datos.consultorio || nombreSector);
+          const textoTipo = datos.tipo ? `<span class="etiqueta-tipo">${escaparHtml(datos.tipo)}</span>` : '';
 
-            if (datos.tipo === "Club de Donantes") {
-              cardEl.classList.add("prioridad-club");
-            } else if (datos.tipo === "Plaquetas") {
-              cardEl.classList.add("prioridad-plaquetas");
-            } else {
-              cardEl.classList.add("activo");
-            }
+          destEl.innerHTML = `${textoDestino}${textoTipo ? "<br>" + textoTipo : ""}`;
 
-            if (datos.timestamp && datos.timestamp !== ultimosTimestamps[nombreSector]) {
-              ultimosTimestamps[nombreSector] = datos.timestamp;
-              
-              clearTimeout(timersParpadeo[nombreSector]);
-              cardEl.classList.add("parpadeando");
-              timersParpadeo[nombreSector] = setTimeout(() => {
-                cardEl.classList.remove("parpadeando");
-              }, 5000);
+          cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas");
 
-              reproducirTonoSector(nombreSector);
-            }
+          if (datos.tipo === "Club de Donantes") {
+            cardEl.classList.add("prioridad-club");
+          } else if (datos.tipo === "Plaquetas") {
+            cardEl.classList.add("prioridad-plaquetas");
           } else {
-            valEl.textContent = "--";
-            valEl.classList.remove("es-tanda", "es-numero-recepcion");
-            destEl.innerHTML = "Aguarde su llamado";
-            cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas", "parpadeando");
+            cardEl.classList.add("activo");
           }
-        });
-      }
+
+          if (datos.timestamp && datos.timestamp !== ultimosTimestamps[nombreSector]) {
+            ultimosTimestamps[nombreSector] = datos.timestamp;
+
+            clearTimeout(timersParpadeo[nombreSector]);
+            cardEl.classList.add("parpadeando");
+            timersParpadeo[nombreSector] = setTimeout(() => {
+              cardEl.classList.remove("parpadeando");
+            }, 5000);
+
+            reproducirTonoSector(nombreSector);
+          }
+        } else {
+          limpiarTarjetaSector(nombreSector);
+        }
+      });
     });
 
     const contenedorRecientes = document.getElementById("contenedor-recientes");
@@ -619,19 +647,19 @@
 
     onValue(consultaRecientes, (snapshot) => {
       if (snapshot.exists()) {
-        const registros = snapshot.val();
+        const registros = snapshot.val() || {};
         const lista = Object.values(registros)
           .filter(item => item && item.identificador)
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        
+
         const ultimosCinco = lista.slice(0, 5);
         let htmlRecientes = "";
 
         ultimosCinco.forEach(item => {
-          const hora = item.timestamp 
-            ? new Date(item.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) 
+          const hora = item.timestamp
+            ? new Date(item.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
             : '--:--';
-          
+
           let sectorMostrar = item.sector || "";
           if (sectorMostrar === "Recepcion") sectorMostrar = "Recepción";
           if (sectorMostrar === "Extraccion") sectorMostrar = "Extracción";
@@ -642,11 +670,11 @@
           htmlRecientes += `
             <div class="item-reciente">
               <div class="item-reciente-top">
-                <span>${sectorMostrar}</span>
-                <span>${hora} hs</span>
+                <span>${escaparHtml(sectorMostrar)}</span>
+                <span>${escaparHtml(hora)} hs</span>
               </div>
-              <div class="item-reciente-nombre">${item.identificador}</div>
-              <div class="item-reciente-destino">${destino}${tipo}</div>
+              <div class="item-reciente-nombre">${escaparHtml(item.identificador)}</div>
+              <div class="item-reciente-destino">${escaparHtml(destino + tipo)}</div>
             </div>
           `;
         });
@@ -658,18 +686,14 @@
     });
 
     function reproducirTonoSector(sector) {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
+      const ctx = asegurarAudioContext();
+      if (!ctx) return;
 
-      const now = audioCtx.currentTime;
+      const now = ctx.currentTime;
 
       function tocarBeepPotente(freq, startTime, duration) {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
 
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, startTime);
@@ -678,7 +702,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
 
         osc.start(startTime);
         osc.stop(startTime + duration);
@@ -705,16 +729,16 @@
         const copo = document.createElement('div');
         copo.classList.add('copo');
         copo.textContent = '❄';
-        
+
         copo.style.left = Math.random() * 100 + 'vw';
-        
+
         const tamaño = Math.random() * 12 + 10 + 'px';
         copo.style.fontSize = tamaño;
-        
+
         const duracion = Math.random() * 7 + 8 + 's';
         copo.style.animationDuration = duracion;
         copo.style.animationDelay = Math.random() * 5 + 's';
-        
+
         capa.appendChild(copo);
       }
     }
@@ -726,17 +750,17 @@
       for (let i = 0; i < cantidadDestellos; i++) {
         const destello = document.createElement('div');
         destello.classList.add('destello');
-        
+
         const tamaño = Math.random() * 30 + 15 + 'px';
         destello.style.width = tamaño;
         destello.style.height = tamaño;
         destello.style.left = Math.random() * 100 + 'vw';
         destello.style.top = Math.random() * 100 + 'vh';
-        
+
         const duracion = Math.random() * 3 + 2 + 's';
         destello.style.animationDuration = duracion;
         destello.style.animationDelay = Math.random() * 3 + 's';
-        
+
         capa.appendChild(destello);
       }
     }
