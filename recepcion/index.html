@@ -89,6 +89,38 @@
       display: none;
     }
 
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 7px 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      border-radius: 7px;
+      background: transparent;
+      color: #475569;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.activa {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+    .tab-btn.activa.tab-web {
+      color: #7c2d12;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+    }
+
     .ultimo-box {
       background: linear-gradient(135deg, #eff6ff 0%, #fff1f2 100%);
       border-left: 4px solid var(--blood-red);
@@ -162,13 +194,19 @@
       gap: 6px;
       margin-top: 9px;
     }
-    #btn-siguiente {
+    .btn-siguiente-style {
       background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
       color: white;
       flex: 2.3;
       font-size: 1rem;
     }
-    #btn-config-num {
+    .btn-siguiente-web {
+      background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+      color: white;
+      flex: 2.3;
+      font-size: 1rem;
+    }
+    .btn-config-style {
       background: #64748b;
       color: white;
       flex: 1;
@@ -176,14 +214,14 @@
       padding: 6px;
     }
 
-    #btn-llamar {
+    .btn-llamar-style {
       background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
       color: white;
       margin-top: 7px;
       font-size: 0.94rem;
     }
 
-    #btn-repetir {
+    .btn-repetir-style {
       background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
       color: #1e293b;
       margin-top: 6px;
@@ -309,9 +347,14 @@
     <div class="header-panel">
       <h2>🩸 Recepción • FU.HE.SA</h2>
       <div class="estado-grupo">
-        <span id="badge-sheet-err" class="estado-sheet-err" title="Error al enviar registro a Google Sheets">⚠ Planilla</span>
+        <span id="badge-sheet-err" class="estado-sheet-err" title="Reintentando envío pendiente a Google Sheets">⚠ Planilla</span>
         <span id="badge-conexion" class="estado-red">Conectando...</span>
       </div>
+    </div>
+
+    <div class="tabs-bar" role="tablist">
+      <button type="button" class="tab-btn activa" id="tab-sin-turno" data-tab="sin_turno">🧾 Sin Turno (01..)</button>
+      <button type="button" class="tab-btn tab-web" id="tab-turno-web" data-tab="turno_web">🌐 Turno Página (T-01..)</button>
     </div>
 
     <div class="ultimo-box">
@@ -326,17 +369,35 @@
       <option value="Box 2">Box 2</option>
     </select>
 
-    <div class="fila-correlativo">
-      <button id="btn-siguiente">➕ Siguiente (<span id="prox-num">01</span>)</button>
-      <button id="btn-config-num" title="Cambiar número inicial">✏️ Cambiar</button>
+    <!-- SOLAPA 1: SIN TURNO -->
+    <div id="panel-tab-sin-turno">
+      <div class="fila-correlativo">
+        <button id="btn-siguiente-sin" class="btn-siguiente-style">➕ Siguiente (<span id="prox-num-sin">01</span>)</button>
+        <button id="btn-config-num-sin" class="btn-config-style" title="Cambiar número inicial">✏️ Cambiar</button>
+      </div>
+
+      <label style="margin-top: 9px;">O Nombre / Número Libre:</label>
+      <input type="text" id="id-sin" maxlength="80" placeholder="Ej: 014 o Juan Pérez (Enter para llamar)">
+      
+      <button id="btn-llamar-sin" class="btn-llamar-style">Llamar Donante (Escrito)</button>
+      <button id="btn-repetir-sin" class="btn-repetir-style">📢 Repetir Último Llamado</button>
     </div>
 
-    <label style="margin-top: 9px;">O Nombre / Número Libre:</label>
-    <input type="text" id="id" placeholder="Ej: 014 o Juan Pérez (Enter para llamar)">
-    
-    <button id="btn-llamar">Llamar Donante (Escrito)</button>
-    <button id="btn-repetir">📢 Repetir Último Llamado</button>
+    <!-- SOLAPA 2: TURNO POR LA PÁGINA -->
+    <div id="panel-tab-turno-web" style="display: none;">
+      <div class="fila-correlativo">
+        <button id="btn-siguiente-web" class="btn-siguiente-web">🌐 Siguiente Turno (<span id="prox-num-web">T-01</span>)</button>
+        <button id="btn-config-num-web" class="btn-config-style" title="Cambiar número inicial de turno web">✏️ Cambiar</button>
+      </div>
 
+      <label style="margin-top: 9px;">O Nombre / N° Turno Página:</label>
+      <input type="text" id="id-web" maxlength="80" placeholder="Ej: María López o T-05 (Enter para llamar)">
+      
+      <button id="btn-llamar-web" class="btn-llamar-style">Llamar Turno Página (Escrito)</button>
+      <button id="btn-repetir-web" class="btn-repetir-style">📢 Repetir Último Llamado</button>
+    </div>
+
+    <!-- DERIVACIÓN COMÚN A ENTREVISTA -->
     <div class="seccion-derivacion">
       <h3>➡️ Derivar a Entrevista</h3>
       <p class="ayuda-formato">Formato uniforme: <b>Nombre y Apellido</b> (ej: Juan Pérez)</p>
@@ -350,15 +411,15 @@
       </select>
 
       <label style="font-size: 0.8rem; margin-bottom: 2px;">Nombre y Apellido del Donante:</label>
-      <input type="text" id="derivar-nombre" placeholder="Ej: Juan Pérez" autocomplete="off">
+      <input type="text" id="derivar-nombre" maxlength="80" placeholder="Ej: Juan Pérez" autocomplete="off">
 
       <button id="btn-derivar">📤 Enviar a Entrevista</button>
       <div id="aviso-derivacion" class="aviso-derivacion"></div>
     </div>
 
     <div class="atajos-info">
-      ⌨️ <b>Atajos:</b> <b>Enter/Espacio</b> = Siguiente | <b>Enter</b> en texto = Llamar | <b>Alt+R</b> = Repetir<br>
-      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Revisá <b>Siguiente</b> antes del atajo
+      ⌨️ <b>Atajos:</b> <b>Enter/Espacio</b> = Siguiente (solapa activa) | <b>Enter</b> en texto = Llamar | <b>Alt+R</b> = Repetir<br>
+      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Revisá la solapa antes del atajo
     </div>
 
     <hr class="separador">
@@ -375,16 +436,43 @@
       SECTOR_ACTUAL: "Recepcion",
       NODO_COLA_ENTREVISTA: "cola_entrevista",
       NODO_COLA_EXTRACCION: "cola_extraccion",
+      PREFIJO_TURNO_WEB: "T-",
       ANTI_REBOTE_MS: 800,
       AVISO_DURACION_MS: 2200,
-      STORAGE_KEY_CORRELATIVO: "fuhesa_recepcion_correlativo_v1"
+      MAX_CARACTERES: 80,
+      MAX_REINTENTOS_SHEETS: 50,
+      MAX_REINTENTOS_FIREBASE: 50,
+      STORAGE_KEY_CORRELATIVO_SIN: "fuhesa_recepcion_correlativo_v1",
+      STORAGE_KEY_CORRELATIVO_WEB: "fuhesa_recepcion_correlativo_web_v1",
+      STORAGE_KEY_BOX: "fuhesa_recepcion_box_v1",
+      STORAGE_KEY_TAB_ACTIVA: "fuhesa_recepcion_tab_v1",
+      STORAGE_KEY_SHEETS_PENDIENTES: "fuhesa_recepcion_sheets_pendientes_v1",
+      STORAGE_KEY_FIREBASE_PENDIENTES: "fuhesa_recepcion_firebase_pendientes_v1",
+      SESSION_KEY_AUTH: "fuhesa_recepcion_auth_v1"
     };
 
-    let numeroUltimoGlobal = 0;
+    let tabActiva = "sin_turno";
+    let numeroUltimoSin = 0;
+    let numeroUltimoWeb = 0;
     let bloqueadoPorRebote = false;
+    let bloqueadoDerivacion = false;
     let timerAvisoDerivacion = null;
     let colaEntrevistaActual = {};
-    let fallosSheetsSesion = 0;
+    let conectadoFirebase = false;
+    let reintentandoSheets = false;
+    let reintentandoFirebase = false;
+
+    function generarIdEvento() {
+      return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function sanitizarTexto(texto) {
+      return String(texto || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, CONFIG.MAX_CARACTERES);
+    }
 
     function obtenerFechaHoyLocal() {
       const hoy = new Date();
@@ -394,28 +482,32 @@
       return `${y}-${m}-${d}`;
     }
 
-    function formatearNumero(num) {
-      return String(num % 100).padStart(2, '0');
+    function formatearNumeroSin(num) {
+      const limpio = Math.abs(parseInt(num, 10) || 0) % 100;
+      return String(limpio).padStart(2, "0");
     }
 
-    function actualizarTextoProximoNumero() {
-      document.getElementById("prox-num").textContent = formatearNumero(numeroUltimoGlobal + 1);
+    function formatearNumeroWeb(num) {
+      return `${CONFIG.PREFIJO_TURNO_WEB}${formatearNumeroSin(num)}`;
     }
 
-    function guardarCorrelativoLocal(num) {
+    function actualizarTextosProximosNumeros() {
+      document.getElementById("prox-num-sin").textContent = formatearNumeroSin(numeroUltimoSin + 1);
+      document.getElementById("prox-num-web").textContent = formatearNumeroWeb(numeroUltimoWeb + 1);
+    }
+
+    function guardarCorrelativoLocal(storageKey, num) {
       try {
-        localStorage.setItem(CONFIG.STORAGE_KEY_CORRELATIVO, JSON.stringify({
+        localStorage.setItem(storageKey, JSON.stringify({
           fecha: obtenerFechaHoyLocal(),
           ultimo: num
         }));
-      } catch (err) {
-        console.warn("No se pudo guardar correlativo en localStorage:", err);
-      }
+      } catch (err) {}
     }
 
-    function cargarCorrelativoLocal() {
+    function cargarCorrelativoLocal(storageKey) {
       try {
-        const raw = localStorage.getItem(CONFIG.STORAGE_KEY_CORRELATIVO);
+        const raw = localStorage.getItem(storageKey);
         if (!raw) return 0;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.fecha === obtenerFechaHoyLocal() && typeof parsed.ultimo === "number") {
@@ -427,19 +519,61 @@
       }
     }
 
+    function cambiarSolapa(nuevaTab) {
+      tabActiva = nuevaTab === "turno_web" ? "turno_web" : "sin_turno";
+      const esWeb = tabActiva === "turno_web";
+
+      document.getElementById("tab-sin-turno").classList.toggle("activa", !esWeb);
+      document.getElementById("tab-turno-web").classList.toggle("activa", esWeb);
+
+      document.getElementById("panel-tab-sin-turno").style.display = esWeb ? "none" : "block";
+      document.getElementById("panel-tab-turno-web").style.display = esWeb ? "block" : "none";
+
+      document.getElementById("derivar-tipo").value = esWeb ? "Turno" : "Sin Turno";
+
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY_TAB_ACTIVA, tabActiva);
+      } catch (err) {}
+    }
+
+    document.getElementById("tab-sin-turno").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      cambiarSolapa("sin_turno");
+    });
+    document.getElementById("tab-turno-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      cambiarSolapa("turno_web");
+    });
+
+    const selectBox = document.getElementById("cons");
+    try {
+      const boxGuardado = localStorage.getItem(CONFIG.STORAGE_KEY_BOX);
+      if (boxGuardado === "Box 1" || boxGuardado === "Box 2") {
+        selectBox.value = boxGuardado;
+      }
+    } catch (err) {}
+
+    selectBox.addEventListener("change", () => {
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY_BOX, selectBox.value);
+      } catch (err) {}
+    });
+
     function normalizarClaveNombre(texto) {
-      return texto
-        .trim()
-        .replace(/\s+/g, ' ')
-        .toLowerCase();
+      return sanitizarTexto(texto).toLowerCase();
     }
 
     function capitalizarNombre(texto) {
-      return texto
-        .trim()
-        .replace(/\s+/g, ' ')
+      return sanitizarTexto(texto)
         .toLowerCase()
         .replace(/\b\w/g, letra => letra.toUpperCase());
+    }
+
+    function ocultarAvisoDerivacion() {
+      const aviso = document.getElementById("aviso-derivacion");
+      if (timerAvisoDerivacion) clearTimeout(timerAvisoDerivacion);
+      aviso.className = "aviso-derivacion";
+      aviso.textContent = "";
     }
 
     function mostrarAvisoDerivacion(mensaje, tipo) {
@@ -453,23 +587,175 @@
       }, CONFIG.AVISO_DURACION_MS);
     }
 
-    function registrarFalloSheet() {
-      fallosSheetsSesion++;
-      const badge = document.getElementById("badge-sheet-err");
-      badge.style.display = "inline-block";
-      badge.textContent = `⚠ Planilla (${fallosSheetsSesion})`;
+    function leerListaStorage(key, maxLen) {
+      try {
+        const raw = localStorage.getItem(key);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.slice(-maxLen) : [];
+      } catch (err) {
+        return [];
+      }
     }
 
-    numeroUltimoGlobal = cargarCorrelativoLocal();
-    actualizarTextoProximoNumero();
+    function guardarListaStorage(key, lista, maxLen) {
+      try {
+        localStorage.setItem(key, JSON.stringify(lista.slice(-maxLen)));
+      } catch (err) {}
+    }
+
+    function actualizarBadgeSheets() {
+      const pendientes = leerListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, CONFIG.MAX_REINTENTOS_SHEETS).length;
+      const badge = document.getElementById("badge-sheet-err");
+      if (pendientes > 0) {
+        badge.style.display = "inline-block";
+        badge.textContent = `⚠ Planilla (${pendientes})`;
+      } else {
+        badge.style.display = "none";
+      }
+    }
+
+    async function enviarPayloadSheet(payload) {
+      await fetch(CONFIG.WEBHOOK_URL_GOOGLE_SHEETS, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    async function reintentarSheetsPendientes() {
+      if (reintentandoSheets || !CONFIG.WEBHOOK_URL_GOOGLE_SHEETS || CONFIG.WEBHOOK_URL_GOOGLE_SHEETS.includes("TU_URL")) return;
+      const pendientes = leerListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, CONFIG.MAX_REINTENTOS_SHEETS);
+      if (pendientes.length === 0) {
+        actualizarBadgeSheets();
+        return;
+      }
+
+      reintentandoSheets = true;
+      const restantes = [];
+      for (const item of pendientes) {
+        try {
+          await enviarPayloadSheet(item);
+        } catch (err) {
+          restantes.push(item);
+        }
+      }
+      guardarListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, restantes, CONFIG.MAX_REINTENTOS_SHEETS);
+      actualizarBadgeSheets();
+      reintentandoSheets = false;
+    }
+
+    async function guardarDonanteEnSheets(datos) {
+      if (!CONFIG.WEBHOOK_URL_GOOGLE_SHEETS || CONFIG.WEBHOOK_URL_GOOGLE_SHEETS.includes("TU_URL")) return;
+      try {
+        await enviarPayloadSheet(datos);
+        await reintentarSheetsPendientes();
+      } catch (err) {
+        console.error("Error al guardar en Sheets:", err);
+        const pendientes = leerListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, CONFIG.MAX_REINTENTOS_SHEETS);
+        if (!pendientes.some(p => p && p.idEvento === datos.idEvento)) {
+          pendientes.push(datos);
+          guardarListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, pendientes, CONFIG.MAX_REINTENTOS_SHEETS);
+        }
+        actualizarBadgeSheets();
+      }
+    }
+
+    function encolarOperacionFirebase(op) {
+      const lista = leerListaStorage(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES, CONFIG.MAX_REINTENTOS_FIREBASE);
+      if (!op.idEvento || !lista.some(item => item && item.idEvento === op.idEvento)) {
+        lista.push(op);
+        guardarListaStorage(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES, lista, CONFIG.MAX_REINTENTOS_FIREBASE);
+      }
+    }
+
+    async function ejecutarOperacionFirebase(op) {
+      if (op.tipo === "set") {
+        await set(ref(db, op.ruta), op.payload);
+      } else if (op.tipo === "push") {
+        await push(ref(db, op.ruta), op.payload);
+      }
+    }
+
+    async function escribirFirebaseConRespaldo(op) {
+      try {
+        await ejecutarOperacionFirebase(op);
+      } catch (err) {
+        console.warn("Encolando operación Firebase para reintento:", err);
+        encolarOperacionFirebase(op);
+      }
+    }
+
+    async function reintentarFirebasePendientes() {
+      if (reintentandoFirebase || !conectadoFirebase) return;
+      const pendientes = leerListaStorage(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES, CONFIG.MAX_REINTENTOS_FIREBASE);
+      if (pendientes.length === 0) return;
+
+      reintentandoFirebase = true;
+      const restantes = [];
+      for (const op of pendientes) {
+        try {
+          await ejecutarOperacionFirebase(op);
+        } catch (err) {
+          restantes.push(op);
+        }
+      }
+      guardarListaStorage(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES, restantes, CONFIG.MAX_REINTENTOS_FIREBASE);
+      reintentandoFirebase = false;
+    }
+
+    function activarBloqueoRebote() {
+      bloqueadoPorRebote = true;
+      const ids = ["btn-siguiente-sin", "btn-llamar-sin", "btn-repetir-sin", "btn-siguiente-web", "btn-llamar-web", "btn-repetir-web"];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+      setTimeout(() => {
+        bloqueadoPorRebote = false;
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+      }, CONFIG.ANTI_REBOTE_MS);
+    }
+
+    function activarBloqueoDerivacion() {
+      bloqueadoDerivacion = true;
+      const btnDer = document.getElementById("btn-derivar");
+      btnDer.disabled = true;
+      setTimeout(() => {
+        bloqueadoDerivacion = false;
+        btnDer.disabled = false;
+      }, CONFIG.ANTI_REBOTE_MS);
+    }
+
+    function mostrarPanelAutenticado() {
+      document.getElementById("login-overlay").style.display = "none";
+      document.getElementById("panel-contenido").style.display = "block";
+    }
+
+    try {
+      if (sessionStorage.getItem(CONFIG.SESSION_KEY_AUTH) === "1") {
+        mostrarPanelAutenticado();
+      }
+    } catch (err) {}
+
+    numeroUltimoSin = cargarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN);
+    numeroUltimoWeb = cargarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB);
+    actualizarTextosProximosNumeros();
+    actualizarBadgeSheets();
+
+    try {
+      const tabGuardada = localStorage.getItem(CONFIG.STORAGE_KEY_TAB_ACTIVA);
+      if (tabGuardada) cambiarSolapa(tabGuardada);
+    } catch (err) {}
 
     document.getElementById("btn-login").addEventListener("click", verificarClave);
-    document.getElementById("input-password").addEventListener("keypress", (e) => { if (e.key === 'Enter') verificarClave(); });
+    document.getElementById("input-password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.repeat) verificarClave();
+    });
 
     function verificarClave() {
       if (document.getElementById("input-password").value === CONFIG.CLAVE_SECRETA) {
-        document.getElementById("login-overlay").style.display = "none";
-        document.getElementById("panel-contenido").style.display = "block";
+        try {
+          sessionStorage.setItem(CONFIG.SESSION_KEY_AUTH, "1");
+        } catch (err) {}
+        mostrarPanelAutenticado();
       } else {
         document.getElementById("error-password").style.display = "block";
         document.getElementById("input-password").value = "";
@@ -490,9 +776,12 @@
 
     onValue(ref(db, ".info/connected"), (snap) => {
       const badge = document.getElementById("badge-conexion");
-      if (snap.val() === true) {
+      conectadoFirebase = snap.val() === true;
+      if (conectadoFirebase) {
         badge.textContent = "● En línea";
         badge.className = "estado-red estado-online";
+        reintentarSheetsPendientes();
+        reintentarFirebasePendientes();
       } else {
         badge.textContent = "● Sin red";
         badge.className = "estado-red estado-offline";
@@ -508,19 +797,28 @@
       const elInfo = document.getElementById("ultimo-info");
 
       if (snapshot.exists()) {
-        const datos = snapshot.val();
-        const hora = datos.timestamp 
-          ? new Date(datos.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) 
+        const datos = snapshot.val() || {};
+        const textoId = sanitizarTexto(datos.identificador);
+        const origen = sanitizarTexto(datos.origen);
+        const hora = typeof datos.timestamp === "number"
+          ? new Date(datos.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
           : '';
-        elDonante.textContent = datos.identificador;
-        elInfo.textContent = `${datos.consultorio}${hora ? ' • ' + hora + ' hs' : ''}`;
+        elDonante.textContent = textoId || "-";
+        elInfo.textContent = `${sanitizarTexto(datos.consultorio) || "Recepción"}${origen ? ' • ' + origen : ''}${hora ? ' • ' + hora + ' hs' : ''}`;
 
-        if (!isNaN(datos.identificador)) {
-          const numFirebase = parseInt(datos.identificador, 10);
-          if (numFirebase >= numeroUltimoGlobal) {
-            numeroUltimoGlobal = numFirebase;
-            guardarCorrelativoLocal(numeroUltimoGlobal);
-            actualizarTextoProximoNumero();
+        if (/^\d+$/.test(textoId)) {
+          const numFirebase = parseInt(textoId, 10);
+          if (numFirebase >= numeroUltimoSin) {
+            numeroUltimoSin = numFirebase;
+            guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, numeroUltimoSin);
+            actualizarTextosProximosNumeros();
+          }
+        } else if (/^T-\d+$/i.test(textoId)) {
+          const numWebFirebase = parseInt(textoId.slice(2), 10);
+          if (numWebFirebase >= numeroUltimoWeb) {
+            numeroUltimoWeb = numWebFirebase;
+            guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, numeroUltimoWeb);
+            actualizarTextosProximosNumeros();
           }
         }
       } else {
@@ -529,101 +827,194 @@
       }
     });
 
-    document.getElementById("btn-config-num").addEventListener("click", () => {
-      const nuevoVal = prompt("Ingresá el número desde el cual querés continuar (ej: 0 o 15):", numeroUltimoGlobal);
-      if (nuevoVal !== null && !isNaN(nuevoVal) && nuevoVal.trim() !== "") {
-        numeroUltimoGlobal = parseInt(nuevoVal, 10) - 1;
-        if (numeroUltimoGlobal < 0) numeroUltimoGlobal = 0;
-        guardarCorrelativoLocal(numeroUltimoGlobal);
-        actualizarTextoProximoNumero();
+    function solicitarNumeroInicial(actual, etiqueta, storageKey, setter) {
+      const nuevoVal = prompt(`Ingresá el número (${etiqueta}) desde el cual querés continuar (0 a 99):`, actual);
+      if (nuevoVal === null) return;
+      const limpio = nuevoVal.trim();
+      if (!/^\d+$/.test(limpio)) {
+        alert("Ingresá solo números enteros (ej: 0, 1, 15).");
+        return;
       }
-    });
-
-    function guardarDonanteEnSheets(datos) {
-      if (!CONFIG.WEBHOOK_URL_GOOGLE_SHEETS || CONFIG.WEBHOOK_URL_GOOGLE_SHEETS.includes("TU_URL")) return;
-      fetch(CONFIG.WEBHOOK_URL_GOOGLE_SHEETS, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(datos)
-      }).catch((err) => {
-        console.error("Error al guardar en Sheets:", err);
-        registrarFalloSheet();
-      });
+      const parsed = parseInt(limpio, 10);
+      if (parsed < 0 || parsed > 99) {
+        alert("El número correlativo debe estar entre 0 y 99.");
+        return;
+      }
+      const nuevoUltimo = Math.max(0, parsed - 1);
+      setter(nuevoUltimo);
+      guardarCorrelativoLocal(storageKey, nuevoUltimo);
+      actualizarTextosProximosNumeros();
     }
 
-    function ejecutarLlamado(identificadorTexto) {
+    document.getElementById("btn-config-num-sin").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      solicitarNumeroInicial(numeroUltimoSin, "Sin Turno", CONFIG.STORAGE_KEY_CORRELATIVO_SIN, (val) => { numeroUltimoSin = val; });
+    });
+
+    document.getElementById("btn-config-num-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      solicitarNumeroInicial(numeroUltimoWeb, "Turno Página", CONFIG.STORAGE_KEY_CORRELATIVO_WEB, (val) => { numeroUltimoWeb = val; });
+    });
+
+    async function ejecutarLlamado(identificadorTexto, origenObs = "") {
       if (bloqueadoPorRebote) return;
-      const c = document.getElementById("cons").value;
-      const i = identificadorTexto.trim();
+      const c = sanitizarTexto(document.getElementById("cons").value);
+      const i = sanitizarTexto(identificadorTexto);
       if (!i) return;
 
-      bloqueadoPorRebote = true;
-      const btnSig = document.getElementById("btn-siguiente");
-      const btnLla = document.getElementById("btn-llamar");
-      btnSig.disabled = true;
-      btnLla.disabled = true;
-      setTimeout(() => {
-        bloqueadoPorRebote = false;
-        btnSig.disabled = false;
-        btnLla.disabled = false;
-      }, CONFIG.ANTI_REBOTE_MS);
+      activarBloqueoRebote();
 
+      const idEvento = generarIdEvento();
       const ahora = new Date();
       const fechaHoraStr = ahora.toLocaleDateString('es-AR') + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-      const datosLlamado = { identificador: i, sector: CONFIG.SECTOR_ACTUAL, consultorio: c, timestamp: Date.now() };
+      const datosLlamado = {
+        identificador: i,
+        sector: CONFIG.SECTOR_ACTUAL,
+        consultorio: c,
+        origen: origenObs,
+        timestamp: Date.now()
+      };
 
-      set(ref(db, `sectores/${CONFIG.SECTOR_ACTUAL}`), datosLlamado).then(() => {
-        document.getElementById("id").value = "";
-      });
+      await escribirFirebaseConRespaldo({ idEvento: `${idEvento}-sec`, tipo: "set", ruta: `sectores/${CONFIG.SECTOR_ACTUAL}`, payload: datosLlamado });
+      document.getElementById("id-sin").value = "";
+      document.getElementById("id-web").value = "";
 
-      push(ref(db, 'historial'), datosLlamado);
-      guardarDonanteEnSheets({ fechaHora: fechaHoraStr, identificador: i, sector: CONFIG.SECTOR_ACTUAL, consultorio: c, observacion: "" });
+      await escribirFirebaseConRespaldo({ idEvento: `${idEvento}-his`, tipo: "push", ruta: "historial", payload: datosLlamado });
+      await guardarDonanteEnSheets({ idEvento, fechaHora: fechaHoraStr, identificador: i, sector: CONFIG.SECTOR_ACTUAL, consultorio: c, observacion: origenObs });
     }
 
-    function llamarSiguiente() {
-      numeroUltimoGlobal++;
-      if (numeroUltimoGlobal > 99) {
-        numeroUltimoGlobal = 0;
+    function llamarSiguienteSinTurno() {
+      if (bloqueadoPorRebote) return;
+      numeroUltimoSin = (numeroUltimoSin + 1 > 99) ? 0 : numeroUltimoSin + 1;
+      guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, numeroUltimoSin);
+      actualizarTextosProximosNumeros();
+      ejecutarLlamado(formatearNumeroSin(numeroUltimoSin), "Sin Turno");
+    }
+
+    function llamarSiguienteTurnoWeb() {
+      if (bloqueadoPorRebote) return;
+      numeroUltimoWeb = (numeroUltimoWeb + 1 > 99) ? 0 : numeroUltimoWeb + 1;
+      guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, numeroUltimoWeb);
+      actualizarTextosProximosNumeros();
+      ejecutarLlamado(formatearNumeroWeb(numeroUltimoWeb), "Turno Página");
+    }
+
+    function llamarSiguienteSegunSolapa() {
+      if (tabActiva === "turno_web") {
+        llamarSiguienteTurnoWeb();
+      } else {
+        llamarSiguienteSinTurno();
       }
-      guardarCorrelativoLocal(numeroUltimoGlobal);
-      actualizarTextoProximoNumero();
-      ejecutarLlamado(formatearNumero(numeroUltimoGlobal));
     }
 
-    function repetirLlamado() {
-      get(ref(db, `sectores/${CONFIG.SECTOR_ACTUAL}`)).then((snapshot) => {
+    async function repetirLlamado() {
+      if (bloqueadoPorRebote) return;
+      activarBloqueoRebote();
+
+      try {
+        const snapshot = await get(ref(db, `sectores/${CONFIG.SECTOR_ACTUAL}`));
         if (snapshot.exists()) {
-          const datos = snapshot.val();
-          datos.timestamp = Date.now();
-          set(ref(db, `sectores/${CONFIG.SECTOR_ACTUAL}`), datos);
-          push(ref(db, 'historial'), datos);
+          const datos = snapshot.val() || {};
+          if (!sanitizarTexto(datos.identificador)) {
+            alert("No hay turnos activos en Recepción para repetir.");
+            return;
+          }
+          const idEvento = generarIdEvento();
+          const actualizado = {
+            identificador: sanitizarTexto(datos.identificador),
+            sector: CONFIG.SECTOR_ACTUAL,
+            consultorio: sanitizarTexto(datos.consultorio) || sanitizarTexto(document.getElementById("cons").value),
+            origen: sanitizarTexto(datos.origen) || (tabActiva === "turno_web" ? "Turno Página" : "Sin Turno"),
+            timestamp: Date.now()
+          };
+          await escribirFirebaseConRespaldo({ idEvento: `${idEvento}-rep-sec`, tipo: "set", ruta: `sectores/${CONFIG.SECTOR_ACTUAL}`, payload: actualizado });
+          await escribirFirebaseConRespaldo({ idEvento: `${idEvento}-rep-his`, tipo: "push", ruta: "historial", payload: actualizado });
         } else {
           alert("No hay turnos activos en Recepción para repetir.");
         }
-      });
-    }
-
-    document.getElementById("btn-siguiente").addEventListener("click", llamarSiguiente);
-    
-    function procesarLlamadoLibre() {
-      const i = document.getElementById("id").value;
-      if (!i.trim()) return alert("Por favor escribe el nombre o número del donante.");
-      if (!isNaN(i.trim())) {
-        numeroUltimoGlobal = parseInt(i.trim(), 10);
-        guardarCorrelativoLocal(numeroUltimoGlobal);
-        actualizarTextoProximoNumero();
+      } catch (err) {
+        console.error("Error al repetir llamado:", err);
+        alert("No se pudo consultar el último llamado en este momento.");
       }
-      ejecutarLlamado(i);
     }
 
-    document.getElementById("btn-llamar").addEventListener("click", procesarLlamadoLibre);
-    document.getElementById("id").addEventListener("keypress", (e) => {
-      if (e.key === "Enter") {
+    document.getElementById("btn-siguiente-sin").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      llamarSiguienteSinTurno();
+    });
+
+    function procesarLlamadoLibreSin() {
+      if (bloqueadoPorRebote) return;
+      const raw = sanitizarTexto(document.getElementById("id-sin").value);
+      if (!raw) return alert("Por favor escribí el nombre o número del donante.");
+
+      if (/^\d+$/.test(raw)) {
+        const numIngresado = parseInt(raw, 10);
+        numeroUltimoSin = numIngresado;
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, numeroUltimoSin);
+        actualizarTextosProximosNumeros();
+        ejecutarLlamado(formatearNumeroSin(numIngresado), "Sin Turno");
+      } else {
+        ejecutarLlamado(capitalizarNombre(raw), "Sin Turno");
+      }
+    }
+
+    document.getElementById("btn-llamar-sin").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      procesarLlamadoLibreSin();
+    });
+    document.getElementById("id-sin").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.repeat) {
         e.preventDefault();
-        procesarLlamadoLibre();
+        procesarLlamadoLibreSin();
       }
+    });
+    document.getElementById("btn-repetir-sin").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      repetirLlamado();
+    });
+
+    document.getElementById("btn-siguiente-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      llamarSiguienteTurnoWeb();
+    });
+
+    function procesarLlamadoLibreWeb() {
+      if (bloqueadoPorRebote) return;
+      const raw = sanitizarTexto(document.getElementById("id-web").value);
+      if (!raw) return alert("Por favor escribí el nombre o número de turno de la página.");
+
+      if (/^\d+$/.test(raw)) {
+        const numIngresado = parseInt(raw, 10);
+        numeroUltimoWeb = numIngresado;
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, numeroUltimoWeb);
+        actualizarTextosProximosNumeros();
+        ejecutarLlamado(formatearNumeroWeb(numIngresado), "Turno Página");
+      } else if (/^T-\d+$/i.test(raw)) {
+        const numIngresado = parseInt(raw.slice(2), 10);
+        numeroUltimoWeb = numIngresado;
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, numeroUltimoWeb);
+        actualizarTextosProximosNumeros();
+        ejecutarLlamado(formatearNumeroWeb(numIngresado), "Turno Página");
+      } else {
+        ejecutarLlamado(capitalizarNombre(raw), "Turno Página");
+      }
+    }
+
+    document.getElementById("btn-llamar-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      procesarLlamadoLibreWeb();
+    });
+    document.getElementById("id-web").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.repeat) {
+        e.preventDefault();
+        procesarLlamadoLibreWeb();
+      }
+    });
+    document.getElementById("btn-repetir-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      repetirLlamado();
     });
 
     function yaExisteEnColaEntrevista(nombreLimpio) {
@@ -633,17 +1024,20 @@
       );
     }
 
-function derivarAEntrevista() {
+    async function derivarAEntrevista() {
+      if (bloqueadoDerivacion) return;
       const inputDerivar = document.getElementById("derivar-nombre");
-      const rawNombre = inputDerivar.value;
-      if (!rawNombre.trim()) {
+      const rawNombre = sanitizarTexto(inputDerivar.value);
+      if (!rawNombre) {
         mostrarAvisoDerivacion("⚠️ Escribí Nombre y Apellido para derivar.", "err");
         inputDerivar.focus();
         return;
       }
 
+      activarBloqueoDerivacion();
+
       const nombreLimpio = capitalizarNombre(rawNombre);
-      const tipoAtencion = document.getElementById("derivar-tipo").value;
+      const tipoAtencion = sanitizarTexto(document.getElementById("derivar-tipo").value);
       const yaEstabaEnCola = yaExisteEnColaEntrevista(nombreLimpio);
 
       const datosDerivacion = {
@@ -652,39 +1046,39 @@ function derivarAEntrevista() {
         timestamp: Date.now()
       };
 
-      push(ref(db, CONFIG.NODO_COLA_ENTREVISTA), datosDerivacion).then(() => {
-        inputDerivar.value = "";
-        document.getElementById("derivar-tipo").value = "Sin Turno";
-        inputDerivar.focus();
-        if (yaEstabaEnCola) {
-          mostrarAvisoDerivacion(`ℹ️ "${nombreLimpio}" derivado (ya había otro igual en cola).`, "ok");
-        } else {
-          mostrarAvisoDerivacion(`✅ "${nombreLimpio}" derivado a Entrevista.`, "ok");
-        }
-      }).catch(err => {
-        console.error("Error al derivar:", err);
-        mostrarAvisoDerivacion("❌ Error al derivar. Revisá la conexión.", "err");
-      });
+      await escribirFirebaseConRespaldo({ idEvento: generarIdEvento(), tipo: "push", ruta: CONFIG.NODO_COLA_ENTREVISTA, payload: datosDerivacion });
+      inputDerivar.value = "";
+      document.getElementById("derivar-tipo").value = tabActiva === "turno_web" ? "Turno" : "Sin Turno";
+      inputDerivar.focus();
+      if (yaEstabaEnCola) {
+        mostrarAvisoDerivacion(`ℹ️ "${nombreLimpio}" derivado (ya había otro igual en cola).`, "ok");
+      } else {
+        mostrarAvisoDerivacion(`✅ "${nombreLimpio}" derivado a Entrevista (${tipoAtencion}).`, "ok");
+      }
     }
-    document.getElementById("btn-derivar").addEventListener("click", derivarAEntrevista);
-    document.getElementById("derivar-nombre").addEventListener("keypress", (e) => {
-      if (e.key === "Enter") {
+
+    document.getElementById("btn-derivar").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      derivarAEntrevista();
+    });
+    document.getElementById("derivar-nombre").addEventListener("input", ocultarAvisoDerivacion);
+    document.getElementById("derivar-nombre").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.repeat) {
         e.preventDefault();
         derivarAEntrevista();
       }
     });
 
-    document.getElementById("btn-repetir").addEventListener("click", repetirLlamado);
-
     document.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
       if (document.getElementById("panel-contenido").style.display === "none") return;
 
-      const inputLibre = document.getElementById("id");
-      const inputDerivacion = document.getElementById("derivar-nombre");
+      const activo = document.activeElement;
+      const esInputOSelect = activo && (activo.tagName === "INPUT" || activo.tagName === "SELECT" || activo.tagName === "TEXTAREA");
 
-      if ((e.key === "Enter" || e.code === "Space") && document.activeElement !== inputLibre && document.activeElement !== inputDerivacion && document.activeElement.tagName !== "SELECT") {
+      if ((e.key === "Enter" || e.code === "Space") && !esInputOSelect) {
         e.preventDefault();
-        llamarSiguiente();
+        llamarSiguienteSegunSolapa();
       }
 
       if (e.altKey && (e.key === "r" || e.key === "R")) {
@@ -694,7 +1088,13 @@ function derivarAEntrevista() {
     });
 
     document.getElementById("btn-limpiar").addEventListener("click", () => {
-      const confirmar1 = confirm("⚠️ PASO 1/2: ¿Limpiar los llamados activos de la Tele y las colas pendientes de Entrevista y Extracción para iniciar la jornada? (El historial guardado NO se borrará)");
+      const pendientesFb = leerListaStorage(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES, CONFIG.MAX_REINTENTOS_FIREBASE).length;
+      const pendientesSh = leerListaStorage(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES, CONFIG.MAX_REINTENTOS_SHEETS).length;
+      const extraAviso = (pendientesFb + pendientesSh) > 0
+        ? `\n\n📌 Nota: Hay ${pendientesFb + pendientesSh} envío(s) pendiente(s) en cola local.`
+        : "";
+
+      const confirmar1 = confirm(`⚠️ PASO 1/2: ¿Limpiar los llamados activos de la Tele y las colas pendientes de Entrevista y Extracción para iniciar la jornada? (El historial guardado NO se borrará)${extraAviso}`);
       if (!confirmar1) return;
 
       const confirmar2 = confirm("⚠️ PASO 2/2 (CONFIRMACIÓN FINAL): ¿Estás seguro de borrar todos los turnos activos en pantalla y las colas de espera actuales?");
@@ -705,12 +1105,20 @@ function derivarAEntrevista() {
         remove(ref(db, CONFIG.NODO_COLA_ENTREVISTA)),
         remove(ref(db, CONFIG.NODO_COLA_EXTRACCION))
       ]).then(() => {
-        numeroUltimoGlobal = 0;
-        guardarCorrelativoLocal(0);
-        actualizarTextoProximoNumero();
-        alert("✅ Pantalla de la Tele y colas de Entrevista y Extracción limpias y listas.");
+        numeroUltimoSin = 0;
+        numeroUltimoWeb = 0;
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, 0);
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, 0);
+        actualizarTextosProximosNumeros();
+        try {
+          localStorage.removeItem(CONFIG.STORAGE_KEY_FIREBASE_PENDIENTES);
+          localStorage.removeItem(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES);
+        } catch (err) {}
+        actualizarBadgeSheets();
+        alert("✅ Pantalla de la Tele, contadores y colas limpias y listas.");
       }).catch((err) => {
         console.error("Error al limpiar:", err);
+        alert("⚠️ Hubo un problema al limpiar en Firebase. Revisá la conexión.");
       });
     });
   </script>
