@@ -20,7 +20,7 @@
       overflow: hidden;
       position: relative;
     }
-    
+
     body::before {
       content: "";
       position: fixed;
@@ -164,40 +164,45 @@
     }
 
     .tarjeta-recepcion-dividida {
-      padding: 9px 10px;
-      gap: 8px;
+      padding: 10px;
+      gap: 9px;
       justify-content: stretch;
     }
     .tarjeta-recepcion-dividida .nombre-sector {
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       margin-bottom: 0;
     }
     .mitad-recepcion {
       flex: 1;
       background: #0f172a;
       border-radius: 12px;
-      padding: 6px 8px;
+      padding: 7px 10px;
       border: 2px solid #334155;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       min-height: 0;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+    }
+    .mitad-recepcion.inactiva {
+      opacity: 0.72;
     }
     .mitad-recepcion.activa {
+      opacity: 1;
       border-color: #38bdf8;
     }
     .mitad-recepcion.web-activa {
+      opacity: 1;
       border-color: #fb923c;
       box-shadow: 0 0 16px rgba(251, 146, 60, 0.28);
     }
     .sub-titulo-mitad {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: #93c5fd;
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .mitad-recepcion.web-activa .sub-titulo-mitad {
       color: #fdba74;
@@ -215,15 +220,28 @@
       letter-spacing: 1px;
     }
     .info-mitad {
-      font-size: 0.88rem;
-      font-weight: 700;
+      font-size: clamp(1.12rem, 1.55vw, 1.5rem);
+      font-weight: 900;
       color: #cbd5e1;
       background: #1e293b;
-      padding: 4px 8px;
-      border-radius: 8px;
-      border: 1px solid #334155;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #475569;
       overflow-wrap: anywhere;
       line-height: 1.15;
+      opacity: 0.65;
+      transition: all 0.25s ease;
+    }
+    .mitad-recepcion.activa .info-mitad {
+      opacity: 1;
+      border-color: #38bdf8;
+      color: #f8fafc;
+    }
+    .mitad-recepcion.web-activa .info-mitad {
+      opacity: 1;
+      border-color: #fb923c;
+      background: #271c14;
+      color: #ffedd5;
     }
 
     .tarjeta-sector.activo {
@@ -448,13 +466,13 @@
       <div class="tarjeta-sector tarjeta-recepcion-dividida" id="card-Recepcion">
         <div class="nombre-sector">Recepción</div>
 
-        <div class="mitad-recepcion" id="mitad-turno-web">
+        <div class="mitad-recepcion inactiva" id="mitad-turno-web">
           <div class="sub-titulo-mitad">🌐 Turno Página</div>
           <div class="turno-mitad" id="val-Recepcion-Web">--</div>
           <div class="info-mitad" id="dest-Recepcion-Web">Aguarde su llamado</div>
         </div>
 
-        <div class="mitad-recepcion" id="mitad-sin-turno">
+        <div class="mitad-recepcion inactiva" id="mitad-sin-turno">
           <div class="sub-titulo-mitad">🧾 Sin Turno</div>
           <div class="turno-mitad" id="val-Recepcion-Sin">--</div>
           <div class="info-mitad" id="dest-Recepcion-Sin">Aguarde su llamado</div>
@@ -664,21 +682,19 @@
 
       if (datos && datos.identificador && String(datos.identificador).trim() !== "") {
         const textoId = String(datos.identificador).trim();
-        const hora = typeof datos.timestamp === "number"
-          ? new Date(datos.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-          : '';
         const box = datos.consultorio || "Recepción";
 
         valEl.textContent = textoId;
         valEl.classList.toggle("es-numero", /^\d+$/.test(textoId));
-        destEl.textContent = `${box}${hora ? " • " + hora + " hs" : ""}`;
-        mitadEl.classList.remove("activa", "web-activa");
+        destEl.textContent = box;
+        mitadEl.classList.remove("inactiva", "activa", "web-activa");
         mitadEl.classList.add(esWeb ? "web-activa" : "activa");
       } else {
         valEl.textContent = "--";
         valEl.classList.remove("es-numero");
         destEl.textContent = "Aguarde su llamado";
         mitadEl.classList.remove("activa", "web-activa");
+        mitadEl.classList.add("inactiva");
       }
     }
 
@@ -746,7 +762,7 @@
               objetivoParpadeo.classList.remove("parpadeando");
             }, 5000);
           }
-          reproducirTonoSector("Recepcion");
+          reproducirTonoSector("Recepcion", esWeb);
         }
       } else if (!snapshot.exists()) {
         limpiarRecepcionDividida();
@@ -791,7 +807,7 @@
               cardEl.classList.remove("parpadeando");
             }, 5000);
 
-            reproducirTonoSector(nombreSector);
+            reproducirTonoSector(nombreSector, false);
           }
         } else {
           limpiarTarjetaSector(nombreSector);
@@ -859,7 +875,7 @@
       }
     });
 
-    function reproducirTonoSector(sector) {
+    function reproducirTonoSector(sector, esTurnoWeb = false) {
       const ctx = asegurarAudioContext();
       if (!ctx) return;
 
@@ -883,8 +899,14 @@
       }
 
       if (sector === "Recepcion") {
-        tocarBeepPotente(880.00, now, 0.25);
-        tocarBeepPotente(659.25, now + 0.28, 0.35);
+        if (esTurnoWeb) {
+          tocarBeepPotente(659.25, now, 0.14);
+          tocarBeepPotente(880.00, now + 0.16, 0.14);
+          tocarBeepPotente(1174.66, now + 0.32, 0.28);
+        } else {
+          tocarBeepPotente(880.00, now, 0.25);
+          tocarBeepPotente(659.25, now + 0.28, 0.35);
+        }
       } else if (sector === "Entrevista") {
         tocarBeepPotente(783.99, now, 0.15);
         tocarBeepPotente(987.77, now + 0.18, 0.15);
