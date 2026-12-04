@@ -214,16 +214,14 @@
       letter-spacing: 1px;
     }
     .info-mitad {
-      font-size: 0.88rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: #cbd5e1;
       background: #1e293b;
       padding: 5px 8px;
       border-radius: 8px;
       border: 1px solid #334155;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .tarjeta-sector.activo {
@@ -448,16 +446,16 @@
       <div class="tarjeta-sector tarjeta-recepcion-dividida" id="card-Recepcion">
         <div class="nombre-sector">Recepción</div>
 
-        <div class="mitad-recepcion" id="mitad-sin-turno">
-          <div class="sub-titulo-mitad">🧾 Sin Turno</div>
-          <div class="turno-mitad" id="val-Recepcion-Sin">--</div>
-          <div class="info-mitad" id="dest-Recepcion-Sin">Aguarde su llamado</div>
-        </div>
-
         <div class="mitad-recepcion" id="mitad-turno-web">
           <div class="sub-titulo-mitad">🌐 Turno Página</div>
           <div class="turno-mitad" id="val-Recepcion-Web">--</div>
           <div class="info-mitad" id="dest-Recepcion-Web">Aguarde su llamado</div>
+        </div>
+
+        <div class="mitad-recepcion" id="mitad-sin-turno">
+          <div class="sub-titulo-mitad">🧾 Sin Turno</div>
+          <div class="turno-mitad" id="val-Recepcion-Sin">--</div>
+          <div class="info-mitad" id="dest-Recepcion-Sin">Aguarde su llamado</div>
         </div>
       </div>
 
@@ -685,8 +683,8 @@
     function limpiarRecepcionDividida() {
       ultimoSinTurno = null;
       ultimoTurnoWeb = null;
-      renderizarMitadRecepcion("sin", null);
       renderizarMitadRecepcion("web", null);
+      renderizarMitadRecepcion("sin", null);
       const cardEl = document.getElementById("card-Recepcion");
       if (cardEl) cardEl.classList.remove("activo", "parpadeando");
       const mSin = document.getElementById("mitad-sin-turno");
