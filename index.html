@@ -163,31 +163,72 @@
       transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
     }
 
+    .tarjeta-recepcion-dividida {
+      padding: 10px;
+      gap: 10px;
+      justify-content: stretch;
+    }
+    .tarjeta-recepcion-dividida .nombre-sector {
+      font-size: 1.15rem;
+      margin-bottom: 2px;
+    }
+    .mitad-recepcion {
+      flex: 1;
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 8px 10px;
+      border: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .mitad-recepcion.activa {
+      border-color: #38bdf8;
+    }
+    .mitad-recepcion.web-activa {
+      border-color: #fb923c;
+      box-shadow: 0 0 16px rgba(251, 146, 60, 0.28);
+    }
+    .sub-titulo-mitad {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #93c5fd;
+    }
+    .mitad-recepcion.web-activa .sub-titulo-mitad {
+      color: #fdba74;
+    }
+    .turno-mitad {
+      font-size: clamp(1.5rem, 2.4vw, 2.3rem);
+      font-weight: 900;
+      color: #ffffff;
+      margin: auto 0;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+    .turno-mitad.es-numero {
+      font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+      letter-spacing: 1px;
+    }
+    .info-mitad {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: #1e293b;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .tarjeta-sector.activo {
       border-color: #38bdf8;
       transform: scale(1.015);
-    }
-
-    .tarjeta-sector.es-turno-pagina {
-      border-color: #fb923c;
-      box-shadow: 0 0 24px rgba(251, 146, 60, 0.35);
-      transform: scale(1.015);
-    }
-    .tarjeta-sector.es-turno-pagina .nombre-sector {
-      color: #fdba74;
-    }
-
-    .badge-turno-pagina {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #ffedd5;
-      background: rgba(234, 88, 12, 0.25);
-      border: 1px solid #fb923c;
-      letter-spacing: 0.3px;
     }
 
     .tarjeta-sector.prioridad-club {
@@ -233,13 +274,6 @@
       word-break: normal;
       overflow-wrap: anywhere;
       line-height: 1.15;
-    }
-
-    .turno-actual.es-numero-recepcion {
-      font-size: clamp(3.3rem, 5.6vw, 5.6rem);
-      line-height: 1;
-      letter-spacing: 2px;
-      color: #f8fafc;
     }
 
     .turno-actual.es-tanda {
@@ -411,10 +445,20 @@
 
   <div class="main-layout">
     <div class="grid-sectores">
-      <div class="tarjeta-sector" id="card-Recepcion">
+      <div class="tarjeta-sector tarjeta-recepcion-dividida" id="card-Recepcion">
         <div class="nombre-sector">Recepción</div>
-        <div class="turno-actual" id="val-Recepcion">--</div>
-        <div class="info-destino" id="dest-Recepcion">Aguarde su llamado</div>
+
+        <div class="mitad-recepcion" id="mitad-sin-turno">
+          <div class="sub-titulo-mitad">🧾 Sin Turno</div>
+          <div class="turno-mitad" id="val-Recepcion-Sin">--</div>
+          <div class="info-mitad" id="dest-Recepcion-Sin">Aguarde su llamado</div>
+        </div>
+
+        <div class="mitad-recepcion" id="mitad-turno-web">
+          <div class="sub-titulo-mitad">🌐 Turno Página</div>
+          <div class="turno-mitad" id="val-Recepcion-Web">--</div>
+          <div class="info-mitad" id="dest-Recepcion-Web">Aguarde su llamado</div>
+        </div>
       </div>
 
       <div class="tarjeta-sector" id="card-Entrevista">
@@ -465,6 +509,8 @@
     const db = getDatabase(app);
 
     let audioCtx = null;
+    let ultimoSinTurno = null;
+    let ultimoTurnoWeb = null;
 
     function escaparHtml(texto) {
       return String(texto || "")
@@ -476,7 +522,7 @@
 
     function esLlamadoTurnoPagina(datos, textoId) {
       const origen = String(datos?.origen || "").trim().toLowerCase();
-      return origen === "turno página" || origen === "turno pagina" || /^T-\d+$/i.test(textoId);
+      return origen === "turno página" || origen === "turno pagina" || /^\d{3}$/.test(textoId);
     }
 
     function asegurarAudioContext() {
@@ -609,16 +655,62 @@
     let ultimosTimestamps = {};
     let timersParpadeo = {};
 
+    function renderizarMitadRecepcion(tipo, datos) {
+      const esWeb = tipo === "web";
+      const valEl = document.getElementById(esWeb ? "val-Recepcion-Web" : "val-Recepcion-Sin");
+      const destEl = document.getElementById(esWeb ? "dest-Recepcion-Web" : "dest-Recepcion-Sin");
+      const mitadEl = document.getElementById(esWeb ? "mitad-turno-web" : "mitad-sin-turno");
+      if (!valEl || !destEl || !mitadEl) return;
+
+      if (datos && datos.identificador && String(datos.identificador).trim() !== "") {
+        const textoId = String(datos.identificador).trim();
+        const hora = typeof datos.timestamp === "number"
+          ? new Date(datos.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        const box = datos.consultorio || "Recepción";
+
+        valEl.textContent = textoId;
+        valEl.classList.toggle("es-numero", /^\d+$/.test(textoId));
+        destEl.textContent = `${box}${hora ? " • " + hora + " hs" : ""}`;
+        mitadEl.classList.remove("activa", "web-activa");
+        mitadEl.classList.add(esWeb ? "web-activa" : "activa");
+      } else {
+        valEl.textContent = "--";
+        valEl.classList.remove("es-numero");
+        destEl.textContent = "Aguarde su llamado";
+        mitadEl.classList.remove("activa", "web-activa");
+      }
+    }
+
+    function limpiarRecepcionDividida() {
+      ultimoSinTurno = null;
+      ultimoTurnoWeb = null;
+      renderizarMitadRecepcion("sin", null);
+      renderizarMitadRecepcion("web", null);
+      const cardEl = document.getElementById("card-Recepcion");
+      if (cardEl) cardEl.classList.remove("activo", "parpadeando");
+      const mSin = document.getElementById("mitad-sin-turno");
+      const mWeb = document.getElementById("mitad-turno-web");
+      if (mSin) mSin.classList.remove("parpadeando");
+      if (mWeb) mWeb.classList.remove("parpadeando");
+      delete ultimosTimestamps["Recepcion"];
+      clearTimeout(timersParpadeo["Recepcion"]);
+    }
+
     function limpiarTarjetaSector(nombreSector) {
+      if (nombreSector === "Recepcion") {
+        limpiarRecepcionDividida();
+        return;
+      }
       const valEl = document.getElementById(`val-${nombreSector}`);
       const destEl = document.getElementById(`dest-${nombreSector}`);
       const cardEl = document.getElementById(`card-${nombreSector}`);
       if (!valEl || !destEl || !cardEl) return;
 
       valEl.textContent = "--";
-      valEl.classList.remove("es-tanda", "es-numero-recepcion");
+      valEl.classList.remove("es-tanda");
       destEl.innerHTML = "Aguarde su llamado";
-      cardEl.classList.remove("activo", "es-turno-pagina", "prioridad-club", "prioridad-plaquetas", "parpadeando");
+      cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas", "parpadeando");
       delete ultimosTimestamps[nombreSector];
       clearTimeout(timersParpadeo[nombreSector]);
     }
@@ -626,7 +718,41 @@
     onValue(ref(db, 'sectores'), (snapshot) => {
       const sectores = snapshot.exists() ? (snapshot.val() || {}) : {};
 
-      ["Recepcion", "Entrevista", "Extraccion"].forEach(nombreSector => {
+      const datosRec = sectores["Recepcion"];
+      const cardRec = document.getElementById("card-Recepcion");
+      if (datosRec && datosRec.identificador && String(datosRec.identificador).trim() !== "") {
+        const textoId = String(datosRec.identificador).trim();
+        const esWeb = esLlamadoTurnoPagina(datosRec, textoId);
+
+        if (esWeb) {
+          ultimoTurnoWeb = datosRec;
+          renderizarMitadRecepcion("web", ultimoTurnoWeb);
+          if (ultimoSinTurno) renderizarMitadRecepcion("sin", ultimoSinTurno);
+        } else {
+          ultimoSinTurno = datosRec;
+          renderizarMitadRecepcion("sin", ultimoSinTurno);
+          if (ultimoTurnoWeb) renderizarMitadRecepcion("web", ultimoTurnoWeb);
+        }
+
+        if (cardRec) cardRec.classList.add("activo");
+
+        if (datosRec.timestamp && datosRec.timestamp !== ultimosTimestamps["Recepcion"]) {
+          ultimosTimestamps["Recepcion"] = datosRec.timestamp;
+          const objetivoParpadeo = document.getElementById(esWeb ? "mitad-turno-web" : "mitad-sin-turno");
+          clearTimeout(timersParpadeo["Recepcion"]);
+          if (objetivoParpadeo) {
+            objetivoParpadeo.classList.add("parpadeando");
+            timersParpadeo["Recepcion"] = setTimeout(() => {
+              objetivoParpadeo.classList.remove("parpadeando");
+            }, 5000);
+          }
+          reproducirTonoSector("Recepcion");
+        }
+      } else if (!snapshot.exists()) {
+        limpiarRecepcionDividida();
+      }
+
+      ["Entrevista", "Extraccion"].forEach(nombreSector => {
         const datos = sectores[nombreSector];
         const valEl = document.getElementById(`val-${nombreSector}`);
         const destEl = document.getElementById(`dest-${nombreSector}`);
@@ -636,29 +762,22 @@
           const textoId = String(datos.identificador).trim();
           valEl.textContent = textoId;
 
-          const esNumeroRecepcion = nombreSector === "Recepcion" && /^(T-)?\d+$/i.test(textoId);
-          valEl.classList.toggle("es-numero-recepcion", esNumeroRecepcion);
-
           const esTanda = nombreSector === "Extraccion" && (
             textoId.includes("•") || textoId.length > 22
           );
           valEl.classList.toggle("es-tanda", esTanda);
 
-          const esWebRecepcion = nombreSector === "Recepcion" && esLlamadoTurnoPagina(datos, textoId);
           const textoDestino = escaparHtml(datos.consultorio || nombreSector);
           const textoTipo = datos.tipo ? `<span class="etiqueta-tipo">${escaparHtml(datos.tipo)}</span>` : '';
-          const badgeWeb = esWebRecepcion ? `<br><span class="badge-turno-pagina">🌐 Turno Página</span>` : '';
 
-          destEl.innerHTML = `${textoDestino}${textoTipo ? "<br>" + textoTipo : ""}${badgeWeb}`;
+          destEl.innerHTML = `${textoDestino}${textoTipo ? "<br>" + textoTipo : ""}`;
 
-          cardEl.classList.remove("activo", "es-turno-pagina", "prioridad-club", "prioridad-plaquetas");
+          cardEl.classList.remove("activo", "prioridad-club", "prioridad-plaquetas");
 
           if (datos.tipo === "Club de Donantes") {
             cardEl.classList.add("prioridad-club");
           } else if (datos.tipo === "Plaquetas") {
             cardEl.classList.add("prioridad-plaquetas");
-          } else if (esWebRecepcion) {
-            cardEl.classList.add("es-turno-pagina");
           } else {
             cardEl.classList.add("activo");
           }
@@ -689,6 +808,21 @@
         const lista = Object.values(registros)
           .filter(item => item && item.identificador)
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        if (!ultimoSinTurno) {
+          const lastSin = lista.find(it => it.sector === "Recepcion" && !esLlamadoTurnoPagina(it, String(it.identificador).trim()));
+          if (lastSin) {
+            ultimoSinTurno = lastSin;
+            renderizarMitadRecepcion("sin", ultimoSinTurno);
+          }
+        }
+        if (!ultimoTurnoWeb) {
+          const lastWeb = lista.find(it => it.sector === "Recepcion" && esLlamadoTurnoPagina(it, String(it.identificador).trim()));
+          if (lastWeb) {
+            ultimoTurnoWeb = lastWeb;
+            renderizarMitadRecepcion("web", ultimoTurnoWeb);
+          }
+        }
 
         const ultimosCinco = lista.slice(0, 5);
         let htmlRecientes = "";
