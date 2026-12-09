@@ -416,6 +416,7 @@
       NODO_HISTORIAL: "historial",
       NODO_COLA_ENTREVISTA: "cola_entrevista",
       NODO_COLA_EXTRACCION: "cola_extraccion",
+      MAX_CARACTERES: 80,
       ANTI_REBOTE_MS: 900,
       ANTI_DOBLE_RESOLUCION_MS: 1000,
       DURACION_CARTEL_RESUELTO_MS: 3000,
@@ -441,6 +442,7 @@
 
     let bloqueadoPorRebote = false;
     let bloqueadoResolucion = false;
+    let colaEntrevistaData = {};
     let ultimoGlobalSector = null;
     let ultimoLlamadoPropio = null;
     let idPendienteActualFirebaseKey = null;
@@ -448,6 +450,23 @@
     let resuetosPorConsultorio = {};
     let fallosSheetsSesion = 0;
     let timerCartelResuelto = null;
+
+    function sanitizarTexto(texto) {
+      return String(texto || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, CONFIG.MAX_CARACTERES);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function obtenerFechaHoyLocal() {
       const hoy = new Date();
@@ -535,11 +554,18 @@
     }
 
     function capitalizarNombre(texto) {
-      return texto
-        .trim()
-        .replace(/\s+/g, ' ')
+      return sanitizarTexto(texto)
         .toLowerCase()
-        .replace(/\b\w/g, letra => letra.toUpperCase());
+        .replace(/(^|\s|-)\S/g, letra => letra.toUpperCase());
+    }
+
+    function buscarKeyCoincidenteEnCola(nombreLimpio) {
+      const objetivo = capitalizarNombre(nombreLimpio).toLowerCase();
+      if (!objetivo) return null;
+      const entry = Object.entries(colaEntrevistaData).find(
+        ([, pac]) => pac && capitalizarNombre(pac.identificador || "").toLowerCase() === objetivo
+      );
+      return entry ? entry[0] : null;
     }
 
     function formatearHoraCorta(timestamp) {
@@ -666,12 +692,13 @@
       const contador = document.getElementById("contador-pendientes");
 
       if (snapshot.exists()) {
-        const data = snapshot.val();
+        const data = snapshot.val() || {};
+        colaEntrevistaData = data;
         const items = Object.entries(data).sort((a, b) => {
-          const prioA = obtenerPesoPrioridad(a[1].tipo);
-          const prioB = obtenerPesoPrioridad(b[1].tipo);
+          const prioA = obtenerPesoPrioridad(a[1] && a[1].tipo);
+          const prioB = obtenerPesoPrioridad(b[1] && b[1].tipo);
           if (prioA !== prioB) return prioA - prioB;
-          return (a[1].timestamp || 0) - (b[1].timestamp || 0);
+          return ((a[1] && a[1].timestamp) || 0) - ((b[1] && b[1].timestamp) || 0);
         });
 
         if (idPendienteActualFirebaseKey && !data[idPendienteActualFirebaseKey]) {
@@ -684,11 +711,13 @@
         
         let html = "";
         items.forEach(([firebaseKey, paciente]) => {
+          if (!paciente || !paciente.identificador) return;
+          const tipoLimpio = sanitizarTexto(paciente.tipo) || "Sin Turno";
           let claseBadge = "";
           let claseCardPrio = "";
-          if (paciente.tipo === "Club de Donantes") { claseBadge = "club"; claseCardPrio = "prio-club"; }
-          if (paciente.tipo === "Plaquetas") { claseBadge = "plaquetas"; claseCardPrio = "prio-plaquetas"; }
-          if (paciente.tipo === "Turno") { claseBadge = "turno"; claseCardPrio = "prio-turno"; }
+          if (tipoLimpio === "Club de Donantes") { claseBadge = "club"; claseCardPrio = "prio-club"; }
+          if (tipoLimpio === "Plaquetas") { claseBadge = "plaquetas"; claseCardPrio = "prio-plaquetas"; }
+          if (tipoLimpio === "Turno") { claseBadge = "turno"; claseCardPrio = "prio-turno"; }
 
           const horaTexto = formatearHoraCorta(paciente.timestamp);
           const estaSeleccionado = firebaseKey === idPendienteActualFirebaseKey;
@@ -696,16 +725,16 @@
           const etiquetaListo = estaSeleccionado ? `<span class="badge-listo">Listo</span>` : "";
 
           html += `
-            <div class="item-pendiente ${claseCardPrio} ${claseSeleccionado}" data-key="${firebaseKey}" data-nombre="${paciente.identificador}" data-tipo="${paciente.tipo}">
+            <div class="item-pendiente ${claseCardPrio} ${claseSeleccionado}" data-key="${escaparHtml(firebaseKey)}" data-nombre="${escaparHtml(paciente.identificador)}" data-tipo="${escaparHtml(tipoLimpio)}">
               <div class="item-seleccionar-zona">
-                <span class="item-pendiente-nombre">👤 ${paciente.identificador}</span>
+                <span class="item-pendiente-nombre">👤 ${escaparHtml(paciente.identificador)}</span>
                 <div class="item-meta">
-                  ${horaTexto ? `<span class="hora-derivacion">${horaTexto}</span>` : ""}
+                  ${horaTexto ? `<span class="hora-derivacion">${escaparHtml(horaTexto)}</span>` : ""}
                   ${etiquetaListo}
-                  <span class="badge-tipo ${claseBadge}">${paciente.tipo}</span>
+                  <span class="badge-tipo ${claseBadge}">${escaparHtml(tipoLimpio)}</span>
                 </div>
               </div>
-              <button type="button" class="btn-quitar-pendiente" data-quitar-key="${firebaseKey}" data-quitar-nombre="${paciente.identificador}" title="Quitar de la lista">✕</button>
+              <button type="button" class="btn-quitar-pendiente" data-quitar-key="${escaparHtml(firebaseKey)}" data-quitar-nombre="${escaparHtml(paciente.identificador)}" title="Quitar de la lista">✕</button>
             </div>
           `;
         });
@@ -743,6 +772,7 @@
         });
 
       } else {
+        colaEntrevistaData = {};
         idPendienteActualFirebaseKey = null;
         nombrePendienteSeleccionadoOriginal = "";
         contenedorBandeja.style.display = "none";
@@ -778,13 +808,13 @@
       const elInfo = document.getElementById("ultimo-info");
 
       if (snapshot.exists()) {
-        const datos = snapshot.val();
+        const datos = snapshot.val() || {};
         ultimoGlobalSector = datos;
         const hora = formatearHoraCorta(datos.timestamp);
-        const etiquetaTipo = datos.tipo ? ` [${datos.tipo}]` : '';
-        elDonante.textContent = datos.identificador || "-";
+        const etiquetaTipo = datos.tipo ? ` [${sanitizarTexto(datos.tipo)}]` : '';
+        elDonante.textContent = sanitizarTexto(datos.identificador) || "-";
         elInfo.textContent = datos.identificador
-          ? `${datos.consultorio}${etiquetaTipo}${hora ? ' • ' + hora + ' hs' : ''}`
+          ? `${sanitizarTexto(datos.consultorio) || "Entrevista"}${etiquetaTipo}${hora ? ' • ' + hora + ' hs' : ''}`
           : "Sin llamados activos";
 
         if (datos.consultorio === selectConsultorio.value) {
@@ -826,15 +856,15 @@
       }
 
       bloquearBotonesResolucionTemporalmente();
-      const nombreResuelto = objetivo.identificador;
+      const nombreResuelto = sanitizarTexto(objetivo.identificador);
       guardarResueltoLocal(consActual, objetivo.timestamp || Date.now());
       bloqueRes.style.display = "none";
       avisoPendientePrevio.style.display = "none";
 
       const datosExtraccion = {
         identificador: nombreResuelto,
-        tipo: objetivo.tipo || "Sin Turno",
-        origenConsultorio: objetivo.consultorio || consActual,
+        tipo: sanitizarTexto(objetivo.tipo) || "Sin Turno",
+        origenConsultorio: sanitizarTexto(objetivo.consultorio) || consActual,
         timestamp: Date.now()
       };
 
@@ -842,6 +872,7 @@
         mostrarCartelResuelto(`✅ ${nombreResuelto} pasó a Extracción`, "apto");
       }).catch(err => {
         console.error("Error al enviar a Extracción:", err);
+        alert("⚠️ No se pudo pasar a Extracción. Revisá la conexión.");
       });
     });
 
@@ -856,7 +887,7 @@
       }
 
       bloquearBotonesResolucionTemporalmente();
-      const nombreResuelto = objetivo.identificador;
+      const nombreResuelto = sanitizarTexto(objetivo.identificador);
       guardarResueltoLocal(consActual, objetivo.timestamp || Date.now());
       bloqueRes.style.display = "none";
       avisoPendientePrevio.style.display = "none";
@@ -864,12 +895,14 @@
       const ahora = new Date();
       const timestampAhora = Date.now();
       const fechaHoraStr = ahora.toLocaleDateString('es-AR') + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const tipoObj = sanitizarTexto(objetivo.tipo);
+      const consObj = sanitizarTexto(objetivo.consultorio) || consActual;
 
       push(ref(db, CONFIG.NODO_HISTORIAL), {
         identificador: nombreResuelto,
         sector: CONFIG.SECTOR_ACTUAL,
-        consultorio: objetivo.consultorio || consActual,
-        tipo: objetivo.tipo || "",
+        consultorio: consObj,
+        tipo: tipoObj,
         accion: "no_apto",
         estado: "No Apto",
         timestamp: timestampAhora
@@ -879,7 +912,7 @@
         fechaHora: fechaHoraStr,
         identificador: nombreResuelto,
         sector: CONFIG.SECTOR_ACTUAL,
-        consultorio: `${objetivo.consultorio || consActual} (${objetivo.tipo || ""})`,
+        consultorio: `${consObj} (${tipoObj})`,
         observacion: "No Apto / Diferido en Entrevista"
       });
 
@@ -889,9 +922,9 @@
     function ejecutarLlamado() {
       if (bloqueadoPorRebote) return;
 
-      const c = selectConsultorio.value;
-      const tipo = selectTipoAtencion.value;
-      const rawNombre = inputNombre.value.trim();
+      const c = sanitizarTexto(selectConsultorio.value);
+      const tipo = sanitizarTexto(selectTipoAtencion.value);
+      const rawNombre = sanitizarTexto(inputNombre.value);
       
       if (!rawNombre) {
         errorAviso.style.display = "block";
@@ -946,15 +979,16 @@
         inputNombre.value = "";
         selectTipoAtencion.value = "Sin Turno";
         inputNombre.focus();
-      });
+      }).catch(err => console.error("Error al actualizar sector Entrevista:", err));
 
-      if (idPendienteActualFirebaseKey) {
-        remove(ref(db, `${CONFIG.NODO_COLA_ENTREVISTA}/${idPendienteActualFirebaseKey}`)).catch(err => console.error(err));
+      const keyAEliminar = idPendienteActualFirebaseKey || buscarKeyCoincidenteEnCola(i);
+      if (keyAEliminar) {
+        remove(ref(db, `${CONFIG.NODO_COLA_ENTREVISTA}/${keyAEliminar}`)).catch(err => console.error(err));
         idPendienteActualFirebaseKey = null;
         nombrePendienteSeleccionadoOriginal = "";
       }
 
-      push(ref(db, CONFIG.NODO_HISTORIAL), datosLlamado);
+      push(ref(db, CONFIG.NODO_HISTORIAL), datosLlamado).catch(err => console.error("Error al guardar historial:", err));
       guardarDonanteEnSheets({ 
         fechaHora: fechaHoraStr, 
         identificador: i, 
@@ -968,23 +1002,26 @@
       const baseRepetir = ultimoLlamadoPropio || ultimoGlobalSector;
       if (baseRepetir && baseRepetir.identificador) {
         const datosRepetir = { ...baseRepetir, accion: "repetir", timestamp: Date.now() };
-        set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datosRepetir);
-        push(ref(db, CONFIG.NODO_HISTORIAL), datosRepetir);
+        set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datosRepetir).catch(err => console.error(err));
+        push(ref(db, CONFIG.NODO_HISTORIAL), datosRepetir).catch(err => console.error(err));
         animarFeedbackRepetir();
         return;
       }
 
       get(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`)).then((snapshot) => {
         if (snapshot.exists()) {
-          const datos = snapshot.val();
+          const datos = snapshot.val() || {};
           datos.accion = "repetir";
           datos.timestamp = Date.now();
-          set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datos);
-          push(ref(db, CONFIG.NODO_HISTORIAL), datos);
+          set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datos).catch(err => console.error(err));
+          push(ref(db, CONFIG.NODO_HISTORIAL), datos).catch(err => console.error(err));
           animarFeedbackRepetir();
         } else {
           alert("No hay turnos activos en Entrevista para repetir.");
         }
+      }).catch(err => {
+        console.error("Error al repetir llamado:", err);
+        alert("No se pudo consultar el último llamado en este momento.");
       });
     }
 
@@ -1017,4 +1054,4 @@
     });
   </script>
 </body>
-</html>
+</html>[cite: 2]
