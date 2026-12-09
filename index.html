@@ -530,6 +530,13 @@
     let ultimoSinTurno = null;
     let ultimoTurnoWeb = null;
 
+    function sanitizarTexto(texto) {
+      return String(texto || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .trim()
+        .replace(/\s+/g, " ");
+    }
+
     function escaparHtml(texto) {
       return String(texto || "")
         .replace(/&/g, "&amp;")
@@ -544,14 +551,18 @@
     }
 
     function asegurarAudioContext() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          audioCtx = new AudioContextClass();
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
         }
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (err) {
+        console.warn("AudioContext no disponible:", err);
       }
       return audioCtx;
     }
@@ -654,7 +665,7 @@
         });
       } else {
         if (document.exitFullscreen) {
-          document.exitFullscreen();
+          document.exitFullscreen().catch(() => {});
         }
       }
     });
@@ -680,9 +691,9 @@
       const mitadEl = document.getElementById(esWeb ? "mitad-turno-web" : "mitad-sin-turno");
       if (!valEl || !destEl || !mitadEl) return;
 
-      if (datos && datos.identificador && String(datos.identificador).trim() !== "") {
-        const textoId = String(datos.identificador).trim();
-        const box = datos.consultorio || "Recepción";
+      const textoId = sanitizarTexto(datos?.identificador);
+      if (datos && textoId !== "") {
+        const box = sanitizarTexto(datos.consultorio) || "Recepción";
 
         valEl.textContent = textoId;
         valEl.classList.toggle("es-numero", /^\d+$/.test(textoId));
@@ -734,11 +745,16 @@
     onValue(ref(db, 'sectores'), (snapshot) => {
       const sectores = snapshot.exists() ? (snapshot.val() || {}) : {};
 
+      if (!snapshot.exists() || Object.keys(sectores).length === 0) {
+        limpiarRecepcionDividida();
+      }
+
       const datosRec = sectores["Recepcion"];
       const cardRec = document.getElementById("card-Recepcion");
-      if (datosRec && datosRec.identificador && String(datosRec.identificador).trim() !== "") {
-        const textoId = String(datosRec.identificador).trim();
-        const esWeb = esLlamadoTurnoPagina(datosRec, textoId);
+      const textoIdRec = sanitizarTexto(datosRec?.identificador);
+
+      if (datosRec && textoIdRec !== "") {
+        const esWeb = esLlamadoTurnoPagina(datosRec, textoIdRec);
 
         if (esWeb) {
           ultimoTurnoWeb = datosRec;
@@ -752,8 +768,9 @@
 
         if (cardRec) cardRec.classList.add("activo");
 
-        if (datosRec.timestamp && datosRec.timestamp !== ultimosTimestamps["Recepcion"]) {
-          ultimosTimestamps["Recepcion"] = datosRec.timestamp;
+        const tsRec = typeof datosRec.timestamp === "number" ? datosRec.timestamp : null;
+        if (tsRec !== null && tsRec !== ultimosTimestamps["Recepcion"]) {
+          ultimosTimestamps["Recepcion"] = tsRec;
           const objetivoParpadeo = document.getElementById(esWeb ? "mitad-turno-web" : "mitad-sin-turno");
           clearTimeout(timersParpadeo["Recepcion"]);
           if (objetivoParpadeo) {
@@ -764,8 +781,8 @@
           }
           reproducirTonoSector("Recepcion", esWeb);
         }
-      } else if (!snapshot.exists()) {
-        limpiarRecepcionDividida();
+      } else if (snapshot.exists() && !datosRec) {
+        if (cardRec) cardRec.classList.remove("activo", "parpadeando");
       }
 
       ["Entrevista", "Extraccion"].forEach(nombreSector => {
@@ -773,9 +790,9 @@
         const valEl = document.getElementById(`val-${nombreSector}`);
         const destEl = document.getElementById(`dest-${nombreSector}`);
         const cardEl = document.getElementById(`card-${nombreSector}`);
+        const textoId = sanitizarTexto(datos?.identificador);
 
-        if (datos && datos.identificador && String(datos.identificador).trim() !== "") {
-          const textoId = String(datos.identificador).trim();
+        if (datos && textoId !== "") {
           valEl.textContent = textoId;
 
           const esTanda = nombreSector === "Extraccion" && (
@@ -783,8 +800,8 @@
           );
           valEl.classList.toggle("es-tanda", esTanda);
 
-          const textoDestino = escaparHtml(datos.consultorio || nombreSector);
-          const textoTipo = datos.tipo ? `<span class="etiqueta-tipo">${escaparHtml(datos.tipo)}</span>` : '';
+          const textoDestino = escaparHtml(sanitizarTexto(datos.consultorio) || nombreSector);
+          const textoTipo = datos.tipo ? `<span class="etiqueta-tipo">${escaparHtml(sanitizarTexto(datos.tipo))}</span>` : '';
 
           destEl.innerHTML = `${textoDestino}${textoTipo ? "<br>" + textoTipo : ""}`;
 
@@ -798,8 +815,9 @@
             cardEl.classList.add("activo");
           }
 
-          if (datos.timestamp && datos.timestamp !== ultimosTimestamps[nombreSector]) {
-            ultimosTimestamps[nombreSector] = datos.timestamp;
+          const tsSec = typeof datos.timestamp === "number" ? datos.timestamp : null;
+          if (tsSec !== null && tsSec !== ultimosTimestamps[nombreSector]) {
+            ultimosTimestamps[nombreSector] = tsSec;
 
             clearTimeout(timersParpadeo[nombreSector]);
             cardEl.classList.add("parpadeando");
@@ -822,40 +840,25 @@
       if (snapshot.exists()) {
         const registros = snapshot.val() || {};
         const lista = Object.values(registros)
-          .filter(item => item && item.identificador)
+          .filter(item => item && sanitizarTexto(item.identificador) !== "")
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-        if (!ultimoSinTurno) {
-          const lastSin = lista.find(it => it.sector === "Recepcion" && !esLlamadoTurnoPagina(it, String(it.identificador).trim()));
-          if (lastSin) {
-            ultimoSinTurno = lastSin;
-            renderizarMitadRecepcion("sin", ultimoSinTurno);
-          }
-        }
-        if (!ultimoTurnoWeb) {
-          const lastWeb = lista.find(it => it.sector === "Recepcion" && esLlamadoTurnoPagina(it, String(it.identificador).trim()));
-          if (lastWeb) {
-            ultimoTurnoWeb = lastWeb;
-            renderizarMitadRecepcion("web", ultimoTurnoWeb);
-          }
-        }
 
         const ultimosCinco = lista.slice(0, 5);
         let htmlRecientes = "";
 
         ultimosCinco.forEach(item => {
-          const hora = item.timestamp
+          const hora = typeof item.timestamp === "number"
             ? new Date(item.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
             : '--:--';
 
-          let sectorMostrar = item.sector || "";
+          let sectorMostrar = sanitizarTexto(item.sector);
           if (sectorMostrar === "Recepcion") sectorMostrar = "Recepción";
           if (sectorMostrar === "Extraccion") sectorMostrar = "Extracción";
 
-          const textoIdItem = String(item.identificador || "").trim();
+          const textoIdItem = sanitizarTexto(item.identificador);
           const esWeb = item.sector === "Recepcion" && esLlamadoTurnoPagina(item, textoIdItem);
-          const destino = item.consultorio || "";
-          const tipo = item.tipo ? ` (${item.tipo})` : (esWeb ? " • Turno Página" : "");
+          const destino = sanitizarTexto(item.consultorio);
+          const tipo = item.tipo ? ` (${sanitizarTexto(item.tipo)})` : (esWeb ? " • Turno Página" : "");
 
           htmlRecientes += `
             <div class="item-reciente${esWeb ? " item-web" : ""}">
@@ -879,42 +882,46 @@
       const ctx = asegurarAudioContext();
       if (!ctx) return;
 
-      const now = ctx.currentTime;
+      try {
+        const now = ctx.currentTime;
 
-      function tocarBeepPotente(freq, startTime, duration) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        function tocarBeepPotente(freq, startTime, duration) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
 
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, startTime);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
 
-        gain.gain.setValueAtTime(0.35, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+          gain.gain.setValueAtTime(0.35, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
 
-        osc.start(startTime);
-        osc.stop(startTime + duration);
-      }
-
-      if (sector === "Recepcion") {
-        if (esTurnoWeb) {
-          tocarBeepPotente(659.25, now, 0.14);
-          tocarBeepPotente(880.00, now + 0.16, 0.14);
-          tocarBeepPotente(1174.66, now + 0.32, 0.28);
-        } else {
-          tocarBeepPotente(880.00, now, 0.25);
-          tocarBeepPotente(659.25, now + 0.28, 0.35);
+          osc.start(startTime);
+          osc.stop(startTime + duration);
         }
-      } else if (sector === "Entrevista") {
-        tocarBeepPotente(783.99, now, 0.15);
-        tocarBeepPotente(987.77, now + 0.18, 0.15);
-        tocarBeepPotente(1174.66, now + 0.36, 0.25);
-      } else if (sector === "Extraccion") {
-        tocarBeepPotente(987.77, now, 0.12);
-        tocarBeepPotente(987.77, now + 0.15, 0.12);
-        tocarBeepPotente(1318.51, now + 0.30, 0.30);
+
+        if (sector === "Recepcion") {
+          if (esTurnoWeb) {
+            tocarBeepPotente(659.25, now, 0.14);
+            tocarBeepPotente(880.00, now + 0.16, 0.14);
+            tocarBeepPotente(1174.66, now + 0.32, 0.28);
+          } else {
+            tocarBeepPotente(880.00, now, 0.25);
+            tocarBeepPotente(659.25, now + 0.28, 0.35);
+          }
+        } else if (sector === "Entrevista") {
+          tocarBeepPotente(783.99, now, 0.15);
+          tocarBeepPotente(987.77, now + 0.18, 0.15);
+          tocarBeepPotente(1174.66, now + 0.36, 0.25);
+        } else if (sector === "Extraccion") {
+          tocarBeepPotente(987.77, now, 0.12);
+          tocarBeepPotente(987.77, now + 0.15, 0.12);
+          tocarBeepPotente(1318.51, now + 0.30, 0.30);
+        }
+      } catch (err) {
+        console.warn("No se pudo reproducir tono:", err);
       }
     }
 
