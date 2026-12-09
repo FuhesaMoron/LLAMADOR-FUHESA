@@ -43,7 +43,9 @@
       margin-bottom: 18px;
       text-align: center;
       cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
     }
+    .ultimo-box:active { transform: scale(0.98); background: #fecaca; }
     .ultimo-titulo { font-size: 0.8rem; text-transform: uppercase; color: #7f1d1d; font-weight: 800; }
     .ultimo-valor {
       font-size: 1.55rem;
@@ -204,6 +206,7 @@
     .login-box { background: white; padding: 35px; border-radius: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); width: 100%; max-width: 360px; text-align: center; }
     .login-box input { margin-top: 15px; margin-bottom: 20px; text-align: center; }
     .login-box button { background: #dc2626; color: white; width: 100%; padding: 14px; font-size: 1.2rem; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; }
+    .error-msg { color: #dc3545; font-size: 1rem; margin-top: 10px; font-weight: bold; display: none; }
   </style>
 </head>
 <body>
@@ -214,6 +217,7 @@
       <p style="font-size: 1rem; color: #4a5568;">Ingresá la clave del sector:</p>
       <input type="password" id="input-password" placeholder="Contraseña">
       <button id="btn-login">Entrar</button>
+      <div id="error-password" class="error-msg">Contraseña incorrecta</div>
     </div>
   </div>
 
@@ -270,6 +274,7 @@
       NODO_SECTORES: "sectores",
       NODO_HISTORIAL: "historial",
       NODO_COLA_EXTRACCION: "cola_extraccion",
+      MAX_CARACTERES: 80,
       MAX_TANDA: 4,
       ANTI_REBOTE_MS: 900
     };
@@ -291,6 +296,7 @@
     const btnLlamarTanda = document.getElementById("btn-llamar-tanda");
     const avisoTopeTanda = document.getElementById("aviso-tope-tanda");
 
+    let colaExtraccionData = {};
     let seleccionadosTanda = new Map();
     let idIndividualKey = null;
     let nombreIndividualOriginal = "";
@@ -299,12 +305,35 @@
     let fallosSheetsSesion = 0;
     let timerAvisoTope = null;
 
-    function capitalizarNombre(texto) {
-      return texto
+    function sanitizarTexto(texto) {
+      return String(texto || "")
+        .replace(/[\u0000-\u001F\u007F]/g, "")
         .trim()
-        .replace(/\s+/g, ' ')
+        .replace(/\s+/g, " ")
+        .slice(0, CONFIG.MAX_CARACTERES);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function capitalizarNombre(texto) {
+      return sanitizarTexto(texto)
         .toLowerCase()
-        .replace(/\b\w/g, letra => letra.toUpperCase());
+        .replace(/(^|\s|-)\S/g, letra => letra.toUpperCase());
+    }
+
+    function buscarKeysCoincidentesEnCola(nombres) {
+      const objetivos = new Set(nombres.map(n => capitalizarNombre(n).toLowerCase()).filter(Boolean));
+      if (objetivos.size === 0) return [];
+      return Object.entries(colaExtraccionData)
+        .filter(([, pac]) => pac && objetivos.has(capitalizarNombre(pac.identificador || "").toLowerCase()))
+        .map(([key]) => key);
     }
 
     function registrarFalloSheet() {
@@ -343,7 +372,8 @@
         document.getElementById("panel-contenido").style.display = "block";
         inputNombre.focus();
       } else {
-        alert("Contraseña incorrecta");
+        document.getElementById("error-password").style.display = "block";
+        document.getElementById("input-password").value = "";
       }
     }
 
@@ -374,8 +404,9 @@
       const contador = document.getElementById("contador-aptos");
 
       if (snapshot.exists()) {
-        const data = snapshot.val();
-        const items = Object.entries(data).sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0));
+        const data = snapshot.val() || {};
+        colaExtraccionData = data;
+        const items = Object.entries(data).sort((a, b) => ((a[1] && a[1].timestamp) || 0) - ((b[1] && b[1].timestamp) || 0));
 
         for (const k of seleccionadosTanda.keys()) {
           if (!data[k]) seleccionadosTanda.delete(k);
@@ -391,15 +422,17 @@
 
         let html = "";
         items.forEach(([key, p]) => {
-          const nombreLimpio = capitalizarNombre(p.identificador || "");
+          if (!p || !p.identificador) return;
+          const nombreLimpio = capitalizarNombre(p.identificador);
+          const tipoLimpio = sanitizarTexto(p.tipo) || "Apto";
           const checked = seleccionadosTanda.has(key) ? "checked" : "";
           const claseSel = seleccionadosTanda.has(key) ? "seleccionado-tanda" : "";
           html += `
-            <div class="item-apto ${claseSel}" data-key="${key}">
-              <input type="checkbox" class="check-tanda" data-key="${key}" data-nombre="${nombreLimpio}" data-tipo="${p.tipo || ''}" ${checked}>
-              <div class="apto-info" data-key="${key}" data-nombre="${nombreLimpio}">${nombreLimpio}</div>
-              <span class="badge-tipo">${p.tipo || "Apto"}</span>
-              <button type="button" class="btn-quitar" data-key="${key}" title="Quitar">✕</button>
+            <div class="item-apto ${claseSel}" data-key="${escaparHtml(key)}">
+              <input type="checkbox" class="check-tanda" data-key="${escaparHtml(key)}" data-nombre="${escaparHtml(nombreLimpio)}" data-tipo="${escaparHtml(tipoLimpio)}" ${checked}>
+              <div class="apto-info" data-key="${escaparHtml(key)}" data-nombre="${escaparHtml(nombreLimpio)}">${escaparHtml(nombreLimpio)}</div>
+              <span class="badge-tipo">${escaparHtml(tipoLimpio)}</span>
+              <button type="button" class="btn-quitar" data-key="${escaparHtml(key)}" title="Quitar">✕</button>
             </div>
           `;
         });
@@ -445,10 +478,11 @@
               nombreIndividualOriginal = "";
             }
             actualizarBotonTanda();
-            remove(ref(db, `${CONFIG.NODO_COLA_EXTRACCION}/${k}`));
+            remove(ref(db, `${CONFIG.NODO_COLA_EXTRACCION}/${k}`)).catch(err => console.error(err));
           });
         });
       } else {
+        colaExtraccionData = {};
         seleccionadosTanda.clear();
         idIndividualKey = null;
         nombreIndividualOriginal = "";
@@ -462,10 +496,11 @@
       const elDonante = document.getElementById("ultimo-donante");
       const elInfo = document.getElementById("ultimo-info");
       if (snapshot.exists()) {
-        const d = snapshot.val();
-        ultimoTextoExtraccion = d.identificador || null;
-        elDonante.textContent = d.identificador || "-";
-        elInfo.textContent = d.identificador ? (d.consultorio || CONFIG.DESTINO_TEXTO) : "Sin llamados activos";
+        const d = snapshot.val() || {};
+        const textoId = sanitizarTexto(d.identificador);
+        ultimoTextoExtraccion = textoId || null;
+        elDonante.textContent = textoId || "-";
+        elInfo.textContent = textoId ? (sanitizarTexto(d.consultorio) || CONFIG.DESTINO_TEXTO) : "Sin llamados activos";
       } else {
         ultimoTextoExtraccion = null;
         elDonante.textContent = "-";
@@ -500,7 +535,7 @@
       };
 
       ultimoTextoExtraccion = textoMostrar;
-      set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datosTv);
+      set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datosTv).catch(err => console.error("Error al actualizar sector Extracción:", err));
 
       listaNombresIndividuales.forEach(nombre => {
         const itemHist = {
@@ -510,7 +545,7 @@
           accion: "llamado",
           timestamp: Date.now()
         };
-        push(ref(db, CONFIG.NODO_HISTORIAL), itemHist);
+        push(ref(db, CONFIG.NODO_HISTORIAL), itemHist).catch(err => console.error("Error al guardar historial:", err));
         guardarSheets({
           fechaHora: fechaHoraStr,
           identificador: nombre,
@@ -520,7 +555,9 @@
         });
       });
 
-      keysABorrar.forEach(k => {
+      const keysCoincidentes = buscarKeysCoincidentesEnCola(listaNombresIndividuales);
+      const keysUnicos = Array.from(new Set([...keysABorrar, ...keysCoincidentes]));
+      keysUnicos.forEach(k => {
         remove(ref(db, `${CONFIG.NODO_COLA_EXTRACCION}/${k}`)).catch(err => console.error(err));
       });
     }
@@ -544,7 +581,7 @@
 
     function ejecutarLlamadoManual() {
       if (bloqueadoPorRebote) return;
-      const raw = inputNombre.value.trim();
+      const raw = sanitizarTexto(inputNombre.value);
       if (!raw) return alert("Escribí al menos un nombre.");
 
       const partes = raw.split(",").map(s => capitalizarNombre(s)).filter(Boolean);
@@ -584,15 +621,20 @@
     });
 
     function repetirExtraccion() {
-      const textoRepetir = ultimoTextoExtraccion || document.getElementById("ultimo-donante").textContent;
+      const textoRepetir = ultimoTextoExtraccion || sanitizarTexto(document.getElementById("ultimo-donante").textContent);
       if (textoRepetir && textoRepetir !== "-") {
-        set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), {
+        const datosRepetir = {
           identificador: textoRepetir,
           sector: CONFIG.SECTOR_ACTUAL,
           consultorio: CONFIG.DESTINO_TEXTO,
           accion: "repetir",
           timestamp: Date.now()
-        });
+        };
+        set(ref(db, `${CONFIG.NODO_SECTORES}/${CONFIG.SECTOR_ACTUAL}`), datosRepetir).catch(err => console.error(err));
+        push(ref(db, CONFIG.NODO_HISTORIAL), datosRepetir).catch(err => console.error(err));
+        const box = document.getElementById("box-repetir-tactil");
+        box.style.background = "#fecaca";
+        setTimeout(() => { box.style.background = "#fee2e2"; }, 350);
       }
     }
 
@@ -600,4 +642,4 @@
     document.getElementById("box-repetir-tactil").addEventListener("click", repetirExtraccion);
   </script>
 </body>
-</html>
+</html>[cite: 4]
