@@ -137,8 +137,8 @@
     }
 
     .ultimo-box {
-      background: linear-gradient(135deg, #eff6ff 0%, #fff1f2 100%);
-      border-left: 4px solid var(--blood-red);
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border-left: 4px solid #2563eb;
       border-top: 1px solid #e2e8f0;
       border-right: 1px solid #e2e8f0;
       border-bottom: 1px solid #cbd5e1;
@@ -146,6 +146,11 @@
       border-radius: 10px;
       margin-bottom: 10px;
       text-align: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .ultimo-box.ultimo-web {
+      background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
+      border-left-color: #ea580c;
     }
     .ultimo-titulo {
       font-size: 0.7rem;
@@ -153,6 +158,9 @@
       color: #475569;
       font-weight: 800;
       letter-spacing: 0.5px;
+    }
+    .ultimo-box.ultimo-web .ultimo-titulo {
+      color: #9a3412;
     }
     .ultimo-valor {
       font-size: 1.35rem;
@@ -206,27 +214,39 @@
 
     .fila-correlativo {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       margin-top: 9px;
     }
     .btn-siguiente-style {
       background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
       color: white;
       flex: 2.3;
-      font-size: 1rem;
+      font-size: 0.98rem;
     }
     .btn-siguiente-web {
       background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
       color: white;
       flex: 2.3;
-      font-size: 1rem;
+      font-size: 0.98rem;
     }
     .btn-config-style {
       background: #64748b;
       color: white;
-      flex: 1;
-      font-size: 0.8rem;
-      padding: 6px;
+      flex: 0.95;
+      font-size: 0.78rem;
+      padding: 6px 4px;
+    }
+    .btn-reset-mini {
+      background: #e2e8f0;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      flex: 0.75;
+      font-size: 0.78rem;
+      padding: 6px 4px;
+    }
+    .btn-reset-mini:hover {
+      background: #cbd5e1;
+      color: #0f172a;
     }
 
     .btn-llamar-style {
@@ -382,12 +402,12 @@
     </div>
 
     <div class="tabs-bar" role="tablist">
-      <button type="button" class="tab-btn activa" id="tab-sin-turno" data-tab="sin_turno">🧾 Sin Turno (01..99)</button>
+      <button type="button" class="tab-btn activa" id="tab-sin-turno" data-tab="sin_turno">🧾 Sin Turno (00..99)</button>
       <button type="button" class="tab-btn tab-web" id="tab-turno-web" data-tab="turno_web">🌐 Turno Página (000..999)</button>
     </div>
 
-    <div class="ultimo-box">
-      <div class="ultimo-titulo">Último llamado en Recepción</div>
+    <div class="ultimo-box" id="box-ultimo-llamado">
+      <div class="ultimo-titulo" id="ultimo-titulo">Último llamado en Recepción</div>
       <div class="ultimo-valor" id="ultimo-donante">-</div>
       <div class="ultimo-detalle" id="ultimo-info">Sin llamados activos</div>
     </div>
@@ -398,15 +418,16 @@
       <option value="Box 2">Box 2</option>
     </select>
 
-    <!-- SOLAPA 1: SIN TURNO (01..99) -->
+    <!-- SOLAPA 1: SIN TURNO (00..99) -->
     <div id="panel-tab-sin-turno">
       <div class="fila-correlativo">
-        <button id="btn-siguiente-sin" class="btn-siguiente-style">➕ Siguiente (<span id="prox-num-sin">01</span>)</button>
-        <button id="btn-config-num-sin" class="btn-config-style" title="Cambiar número inicial Sin Turno">✏️ Cambiar</button>
+        <button id="btn-siguiente-sin" class="btn-siguiente-style">➕ Siguiente (<span id="prox-num-sin">00</span>)</button>
+        <button id="btn-config-num-sin" class="btn-config-style" title="Cambiar próximo número Sin Turno (00..99)">✏️ Cambiar</button>
+        <button id="btn-reset-num-sin" class="btn-reset-mini" title="Reiniciar contador Sin Turno a 00">↺ 00</button>
       </div>
 
       <label style="margin-top: 9px;">O Nombre / Número Libre:</label>
-      <input type="text" id="id-sin" maxlength="80" placeholder="Ej: 14 o Juan Pérez (Enter para llamar)">
+      <input type="text" id="id-sin" maxlength="80" placeholder="Ej: 00, 14 o Juan Pérez (Enter para llamar)">
       
       <button id="btn-llamar-sin" class="btn-llamar-style">Llamar Donante (Escrito)</button>
       <button id="btn-repetir-sin" class="btn-repetir-style">📢 Repetir Último Llamado</button>
@@ -416,7 +437,8 @@
     <div id="panel-tab-turno-web" style="display: none;">
       <div class="fila-correlativo">
         <button id="btn-siguiente-web" class="btn-siguiente-web">🌐 Siguiente Turno (<span id="prox-num-web">000</span>)</button>
-        <button id="btn-config-num-web" class="btn-config-style" title="Cambiar número inicial Turno Página (000..999)">✏️ Cambiar</button>
+        <button id="btn-config-num-web" class="btn-config-style" title="Cambiar próximo número Turno Página (000..999)">✏️ Cambiar</button>
+        <button id="btn-reset-num-web" class="btn-reset-mini" title="Reiniciar contador Turno Página a 000">↺ 000</button>
       </div>
 
       <label style="margin-top: 9px;">O Nombre / N° Turno Página (000..999):</label>
@@ -468,6 +490,8 @@
       NODO_CONTADORES: "contadores",
       NODO_COLA_ENTREVISTA: "cola_entrevista",
       NODO_COLA_EXTRACCION: "cola_extraccion",
+      TURNO_SIN_MIN: 0,
+      TURNO_SIN_MAX: 99,
       TURNO_WEB_MIN: 0,
       TURNO_WEB_MAX: 999,
       ANTI_REBOTE_MS: 800,
@@ -485,8 +509,8 @@
     };
 
     let tabActiva = "sin_turno";
-    // numeroUltimoSin = último llamado (0 significa próximo 01)
-    let numeroUltimoSin = 0;
+    // numeroUltimoSin = último llamado (-1 significa próximo 00)
+    let numeroUltimoSin = -1;
     // numeroUltimoWeb = último llamado web (-1 significa próximo 000)
     let numeroUltimoWeb = -1;
     let ultimaMarcaContadores = 0;
@@ -512,8 +536,16 @@
     }
 
     function formatearNumeroSin(num) {
-      const limpio = Math.max(1, Math.min(99, parseInt(num, 10) || 1));
+      const limpio = Math.max(CONFIG.TURNO_SIN_MIN, Math.min(CONFIG.TURNO_SIN_MAX, parseInt(num, 10) || 0));
       return String(limpio).padStart(2, "0");
+    }
+
+    function obtenerProximoNumeroSin() {
+      const candidato = numeroUltimoSin + 1;
+      if (candidato < CONFIG.TURNO_SIN_MIN || candidato > CONFIG.TURNO_SIN_MAX) {
+        return CONFIG.TURNO_SIN_MIN;
+      }
+      return candidato;
     }
 
     function formatearNumeroWeb(num) {
@@ -530,8 +562,7 @@
     }
 
     function actualizarTextosProximosNumeros() {
-      const proxSin = (numeroUltimoSin + 1 > 99) ? 1 : numeroUltimoSin + 1;
-      document.getElementById("prox-num-sin").textContent = formatearNumeroSin(proxSin);
+      document.getElementById("prox-num-sin").textContent = formatearNumeroSin(obtenerProximoNumeroSin());
       document.getElementById("prox-num-web").textContent = formatearNumeroWeb(obtenerProximoNumeroWeb());
     }
 
@@ -631,7 +662,10 @@
     });
 
     function normalizarClaveNombre(texto) {
-      return sanitizarTexto(texto).toLowerCase();
+      return sanitizarTexto(texto)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
     }
 
     function capitalizarNombre(texto) {
@@ -816,7 +850,7 @@
       }
     } catch (err) {}
 
-    const sinGuardado = cargarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, 0);
+    const sinGuardado = cargarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, -1);
     const webGuardado = cargarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, -1);
     numeroUltimoSin = sinGuardado.ultimo;
     numeroUltimoWeb = webGuardado.ultimo;
@@ -880,7 +914,7 @@
       const esMasReciente = marcaRemota > ultimaMarcaContadores;
       let cambio = false;
 
-      if (typeof cnt.sin_turno === "number" && cnt.sin_turno >= 0 && cnt.sin_turno <= 99) {
+      if (typeof cnt.sin_turno === "number" && cnt.sin_turno >= -1 && cnt.sin_turno <= CONFIG.TURNO_SIN_MAX) {
         if ((esMasReciente && cnt.sin_turno !== numeroUltimoSin) || (!esMasReciente && cnt.sin_turno > numeroUltimoSin)) {
           numeroUltimoSin = cnt.sin_turno;
           guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, numeroUltimoSin, marcaRemota || Date.now());
@@ -903,6 +937,8 @@
     });
 
     onValue(ref(db, `sectores/${CONFIG.SECTOR_ACTUAL}`), (snapshot) => {
+      const boxUltimo = document.getElementById("box-ultimo-llamado");
+      const elTitulo = document.getElementById("ultimo-titulo");
       const elDonante = document.getElementById("ultimo-donante");
       const elInfo = document.getElementById("ultimo-info");
 
@@ -910,9 +946,13 @@
         const datos = snapshot.val() || {};
         const textoId = sanitizarTexto(datos.identificador);
         const origen = sanitizarTexto(datos.origen);
+        const esWeb = origen.toLowerCase().includes("página") || origen.toLowerCase().includes("pagina") || /^\d{3}$/.test(textoId);
         const hora = typeof datos.timestamp === "number"
           ? new Date(datos.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
           : '';
+
+        boxUltimo.classList.toggle("ultimo-web", esWeb);
+        elTitulo.textContent = esWeb ? "🌐 Último llamado • Turno Página" : "🧾 Último llamado • Sin Turno";
         elDonante.textContent = textoId || "-";
         elInfo.textContent = `${sanitizarTexto(datos.consultorio) || "Recepción"}${origen ? ' • ' + origen : ''}${hora ? ' • ' + hora + ' hs' : ''}`;
 
@@ -925,13 +965,15 @@
           }
         } else if (/^\d{1,2}$/.test(textoId)) {
           const numSinFirebase = parseInt(textoId, 10);
-          if (numSinFirebase >= 1 && numSinFirebase <= 99 && numSinFirebase > numeroUltimoSin) {
+          if (numSinFirebase >= CONFIG.TURNO_SIN_MIN && numSinFirebase <= CONFIG.TURNO_SIN_MAX && numSinFirebase > numeroUltimoSin) {
             numeroUltimoSin = numSinFirebase;
             guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, numeroUltimoSin);
             actualizarTextosProximosNumeros();
           }
         }
       } else {
+        boxUltimo.classList.remove("ultimo-web");
+        elTitulo.textContent = "Último llamado en Recepción";
         elDonante.textContent = "-";
         elInfo.textContent = "Sin llamados activos";
       }
@@ -939,23 +981,36 @@
 
     document.getElementById("btn-config-num-sin").addEventListener("click", (e) => {
       e.currentTarget.blur();
-      const proxActual = (numeroUltimoSin + 1 > 99) ? 1 : numeroUltimoSin + 1;
-      const nuevoVal = prompt("Ingresá el próximo número Sin Turno (1 a 99):", formatearNumeroSin(proxActual));
+      const proxActual = obtenerProximoNumeroSin();
+      const nuevoVal = prompt("Ingresá el próximo número Sin Turno (00 a 99):", formatearNumeroSin(proxActual));
       if (nuevoVal === null) return;
       const limpio = nuevoVal.trim();
       if (!/^\d+$/.test(limpio)) {
-        alert("Ingresá solo números enteros (1 a 99).");
+        alert("Ingresá solo números enteros (00 a 99).");
         return;
       }
       const parsed = parseInt(limpio, 10);
-      if (parsed < 1 || parsed > 99) {
-        alert("El número Sin Turno debe estar entre 1 y 99.");
+      if (parsed < CONFIG.TURNO_SIN_MIN || parsed > CONFIG.TURNO_SIN_MAX) {
+        alert("El número Sin Turno debe estar entre 00 y 99.");
         return;
       }
       numeroUltimoSin = parsed - 1;
       persistirCorrelativos(numeroUltimoSin, numeroUltimoWeb);
       actualizarTextosProximosNumeros();
       mostrarAvisoLlamado(`✏️ Próximo Sin Turno fijado en ${formatearNumeroSin(parsed)}`);
+    });
+
+    document.getElementById("btn-reset-num-sin").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      if (obtenerProximoNumeroSin() === 0) {
+        mostrarAvisoLlamado("ℹ️ Sin Turno ya está en 00.");
+        return;
+      }
+      if (!confirm("¿Reiniciar el próximo número Sin Turno a 00?")) return;
+      numeroUltimoSin = -1;
+      persistirCorrelativos(numeroUltimoSin, numeroUltimoWeb);
+      actualizarTextosProximosNumeros();
+      mostrarAvisoLlamado("↺ Próximo Sin Turno reiniciado a 00");
     });
 
     document.getElementById("btn-config-num-web").addEventListener("click", (e) => {
@@ -977,6 +1032,19 @@
       persistirCorrelativos(numeroUltimoSin, numeroUltimoWeb);
       actualizarTextosProximosNumeros();
       mostrarAvisoLlamado(`✏️ Próximo Turno Página fijado en ${formatearNumeroWeb(parsed)}`);
+    });
+
+    document.getElementById("btn-reset-num-web").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      if (obtenerProximoNumeroWeb() === 0) {
+        mostrarAvisoLlamado("ℹ️ Turno Página ya está en 000.");
+        return;
+      }
+      if (!confirm("¿Reiniciar el próximo número de Turno Página a 000?")) return;
+      numeroUltimoWeb = -1;
+      persistirCorrelativos(numeroUltimoSin, numeroUltimoWeb);
+      actualizarTextosProximosNumeros();
+      mostrarAvisoLlamado("↺ Próximo Turno Página reiniciado a 000");
     });
 
     async function ejecutarLlamado(identificadorTexto, origenObs = "") {
@@ -1009,7 +1077,7 @@
 
     function llamarSiguienteSinTurno() {
       if (bloqueadoPorRebote) return;
-      const proximo = (numeroUltimoSin + 1 > 99) ? 1 : numeroUltimoSin + 1;
+      const proximo = obtenerProximoNumeroSin();
       numeroUltimoSin = proximo;
       persistirCorrelativos(numeroUltimoSin, numeroUltimoWeb);
       actualizarTextosProximosNumeros();
@@ -1079,8 +1147,8 @@
 
       if (/^\d+$/.test(raw)) {
         const numIngresado = parseInt(raw, 10);
-        if (numIngresado < 1 || numIngresado > 99) {
-          alert("Los números Sin Turno van del 01 al 99.");
+        if (numIngresado < CONFIG.TURNO_SIN_MIN || numIngresado > CONFIG.TURNO_SIN_MAX) {
+          alert("Los números Sin Turno van del 00 al 99.");
           return;
         }
         numeroUltimoSin = numIngresado;
@@ -1164,11 +1232,19 @@
         return;
       }
 
-      activarBloqueoDerivacion();
-
       const nombreLimpio = capitalizarNombre(rawNombre);
       const tipoAtencion = sanitizarTexto(document.getElementById("derivar-tipo").value);
       const yaEstabaEnCola = yaExisteEnColaEntrevista(nombreLimpio);
+
+      if (yaEstabaEnCola) {
+        const confirmarDuplicado = confirm(`⚠️ "${nombreLimpio}" ya está esperando en la cola de Entrevista.\n\n¿Querés enviarlo igual de todas formas?`);
+        if (!confirmarDuplicado) {
+          inputDerivar.focus();
+          return;
+        }
+      }
+
+      activarBloqueoDerivacion();
 
       const datosDerivacion = {
         identificador: nombreLimpio,
@@ -1180,11 +1256,7 @@
       inputDerivar.value = "";
       document.getElementById("derivar-tipo").value = tabActiva === "turno_web" ? "Turno" : "Sin Turno";
       inputDerivar.focus();
-      if (yaEstabaEnCola) {
-        mostrarAvisoDerivacion(`ℹ️ "${nombreLimpio}" derivado (ya había otro igual en cola).`, "ok");
-      } else {
-        mostrarAvisoDerivacion(`✅ "${nombreLimpio}" derivado a Entrevista (${tipoAtencion}).`, "ok");
-      }
+      mostrarAvisoDerivacion(`✅ "${nombreLimpio}" derivado a Entrevista (${tipoAtencion}).`, "ok");
     }
 
     document.getElementById("btn-derivar").addEventListener("click", (e) => {
@@ -1241,13 +1313,13 @@
           remove(ref(db, 'sectores')),
           remove(ref(db, CONFIG.NODO_COLA_ENTREVISTA)),
           remove(ref(db, CONFIG.NODO_COLA_EXTRACCION)),
-          set(ref(db, CONFIG.NODO_CONTADORES), { sin_turno: 0, turno_web: -1, actualizado: ahora })
+          set(ref(db, CONFIG.NODO_CONTADORES), { sin_turno: -1, turno_web: -1, actualizado: ahora })
         ]);
 
-        numeroUltimoSin = 0;
+        numeroUltimoSin = -1;
         numeroUltimoWeb = -1;
         ultimaMarcaContadores = ahora;
-        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, 0, ahora);
+        guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_SIN, -1, ahora);
         guardarCorrelativoLocal(CONFIG.STORAGE_KEY_CORRELATIVO_WEB, -1, ahora);
         actualizarTextosProximosNumeros();
         try {
@@ -1255,7 +1327,7 @@
           localStorage.removeItem(CONFIG.STORAGE_KEY_SHEETS_PENDIENTES);
         } catch (err) {}
         actualizarBadgeSheets();
-        alert("✅ Pantalla de la Tele, contadores (01..99 y 000..999) y colas limpias y listas.");
+        alert("✅ Pantalla de la Tele, contadores (00..99 y 000..999) y colas limpias y listas.");
       } catch (err) {
         console.error("Error al limpiar:", err);
         alert("⚠️ Hubo un problema al limpiar en Firebase. Revisá la conexión.");
