@@ -112,7 +112,7 @@
       padding: 4px;
       border-radius: 10px;
       border: 1px solid #cbd5e1;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .tab-btn {
       padding: 7px 8px;
@@ -121,24 +121,61 @@
       border-radius: 7px;
       background: transparent;
       color: #475569;
-      border: none;
+      border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .tab-btn.activa {
-      background: #ffffff;
-      color: var(--navy);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #34d399;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.18);
     }
     .tab-btn.activa.tab-web {
-      color: #7c2d12;
+      color: #9a3412;
       background: #fff7ed;
-      border: 1px solid #fed7aa;
+      border-color: #fb923c;
+      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
+    }
+
+    .banner-modo-activo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      margin-bottom: 9px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1.5px solid #10b981;
+    }
+    .banner-modo-activo.modo-web {
+      background: #fff7ed;
+      color: #9a3412;
+      border-color: #f97316;
+    }
+
+    .panel-modo-sin {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 12px;
+      padding: 10px 11px;
+      margin-top: 8px;
+    }
+    .panel-modo-web {
+      background: #fff7ed;
+      border: 1.5px solid #fdba74;
+      border-radius: 12px;
+      padding: 10px 11px;
+      margin-top: 8px;
     }
 
     .ultimo-box {
-      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
-      border-left: 4px solid #2563eb;
+      background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%);
+      border-left: 4px solid #10b981;
       border-top: 1px solid #e2e8f0;
       border-right: 1px solid #e2e8f0;
       border-bottom: 1px solid #cbd5e1;
@@ -150,12 +187,12 @@
     }
     .ultimo-box.ultimo-web {
       background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
-      border-left-color: #ea580c;
+      border-left-color: #f97316;
     }
     .ultimo-titulo {
       font-size: 0.7rem;
       text-transform: uppercase;
-      color: #475569;
+      color: #047857;
       font-weight: 800;
       letter-spacing: 0.5px;
     }
@@ -189,7 +226,7 @@
       box-sizing: border-box;
       border: 1.5px solid var(--border-soft);
       border-radius: 8px;
-      background: #f8fafc;
+      background: #ffffff;
       color: var(--ink-main);
       font-weight: 600;
     }
@@ -215,7 +252,7 @@
     .fila-correlativo {
       display: flex;
       gap: 5px;
-      margin-top: 9px;
+      margin-top: 2px;
     }
     .btn-siguiente-style {
       background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
@@ -406,8 +443,13 @@
       <button type="button" class="tab-btn tab-web" id="tab-turno-web" data-tab="turno_web">🌐 Turno Página (000..999)</button>
     </div>
 
+    <div class="banner-modo-activo" id="banner-modo-activo">
+      <span id="texto-modo-activo">🟢 MODO ACTIVO: SIN TURNO</span>
+      <span id="rango-modo-activo">00..99</span>
+    </div>
+
     <div class="ultimo-box" id="box-ultimo-llamado">
-      <div class="ultimo-titulo" id="ultimo-titulo">Último llamado en Recepción</div>
+      <div class="ultimo-titulo" id="ultimo-titulo">Último llamado • Sin Turno</div>
       <div class="ultimo-valor" id="ultimo-donante">-</div>
       <div class="ultimo-detalle" id="ultimo-info">Sin llamados activos</div>
     </div>
@@ -419,29 +461,29 @@
     </select>
 
     <!-- SOLAPA 1: SIN TURNO (00..99) -->
-    <div id="panel-tab-sin-turno">
+    <div id="panel-tab-sin-turno" class="panel-modo-sin">
       <div class="fila-correlativo">
-        <button id="btn-siguiente-sin" class="btn-siguiente-style">➕ Siguiente (<span id="prox-num-sin">00</span>)</button>
+        <button id="btn-siguiente-sin" class="btn-siguiente-style">➕ Siguiente Sin Turno (<span id="prox-num-sin">00</span>)</button>
         <button id="btn-config-num-sin" class="btn-config-style" title="Cambiar próximo número Sin Turno (00..99)">✏️ Cambiar</button>
         <button id="btn-reset-num-sin" class="btn-reset-mini" title="Reiniciar contador Sin Turno a 00">↺ 00</button>
       </div>
 
-      <label style="margin-top: 9px;">O Nombre / Número Libre:</label>
+      <label style="margin-top: 9px; color: #065f46;">Sin Turno — Nombre o Número Libre:</label>
       <input type="text" id="id-sin" maxlength="80" placeholder="Ej: 00, 14 o Juan Pérez (Enter para llamar)">
       
-      <button id="btn-llamar-sin" class="btn-llamar-style">Llamar Donante (Escrito)</button>
+      <button id="btn-llamar-sin" class="btn-llamar-style">Llamar Sin Turno (Escrito)</button>
       <button id="btn-repetir-sin" class="btn-repetir-style">📢 Repetir Último Llamado</button>
     </div>
 
     <!-- SOLAPA 2: TURNO POR LA PÁGINA (000..999) -->
-    <div id="panel-tab-turno-web" style="display: none;">
+    <div id="panel-tab-turno-web" class="panel-modo-web" style="display: none;">
       <div class="fila-correlativo">
-        <button id="btn-siguiente-web" class="btn-siguiente-web">🌐 Siguiente Turno (<span id="prox-num-web">000</span>)</button>
+        <button id="btn-siguiente-web" class="btn-siguiente-web">🌐 Siguiente Turno Web (<span id="prox-num-web">000</span>)</button>
         <button id="btn-config-num-web" class="btn-config-style" title="Cambiar próximo número Turno Página (000..999)">✏️ Cambiar</button>
         <button id="btn-reset-num-web" class="btn-reset-mini" title="Reiniciar contador Turno Página a 000">↺ 000</button>
       </div>
 
-      <label style="margin-top: 9px;">O Nombre / N° Turno Página (000..999):</label>
+      <label style="margin-top: 9px; color: #9a3412;">Turno Página — Nombre o N° Turno (000..999):</label>
       <input type="text" id="id-web" maxlength="80" placeholder="Ej: 000, 015 o María López (Enter para llamar)">
       
       <button id="btn-llamar-web" class="btn-llamar-style">Llamar Turno Página (Escrito)</button>
@@ -472,7 +514,7 @@
 
     <div class="atajos-info">
       ⌨️ <b>Atajos:</b> <b>Enter</b> = Siguiente (fuera de campos) | <b>Enter</b> en texto = Llamar | <b>Alt+R</b> = Repetir<br>
-      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Revisá la solapa antes de llamar
+      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Revisá el color/modo antes de llamar
     </div>
 
     <hr class="separador">
@@ -509,9 +551,7 @@
     };
 
     let tabActiva = "sin_turno";
-    // numeroUltimoSin = último llamado (-1 significa próximo 00)
     let numeroUltimoSin = -1;
-    // numeroUltimoWeb = último llamado web (-1 significa próximo 000)
     let numeroUltimoWeb = -1;
     let ultimaMarcaContadores = 0;
     let bloqueadoPorRebote = false;
@@ -630,6 +670,13 @@
 
       document.getElementById("panel-tab-sin-turno").style.display = esWeb ? "none" : "block";
       document.getElementById("panel-tab-turno-web").style.display = esWeb ? "block" : "none";
+
+      const banner = document.getElementById("banner-modo-activo");
+      const textoModo = document.getElementById("texto-modo-activo");
+      const rangoModo = document.getElementById("rango-modo-activo");
+      banner.classList.toggle("modo-web", esWeb);
+      textoModo.textContent = esWeb ? "🟠 MODO ACTIVO: TURNO PÁGINA" : "🟢 MODO ACTIVO: SIN TURNO";
+      rangoModo.textContent = esWeb ? "000..999" : "00..99";
 
       document.getElementById("derivar-tipo").value = esWeb ? "Turno" : "Sin Turno";
 
@@ -973,7 +1020,7 @@
         }
       } else {
         boxUltimo.classList.remove("ultimo-web");
-        elTitulo.textContent = "Último llamado en Recepción";
+        elTitulo.textContent = "Último llamado • Sin Turno";
         elDonante.textContent = "-";
         elInfo.textContent = "Sin llamados activos";
       }
