@@ -108,77 +108,87 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: #f1f5f9;
+      background: #e2e8f0;
       padding: 4px;
-      border-radius: 10px;
+      border-radius: 11px;
       border: 1px solid #cbd5e1;
       margin-bottom: 8px;
     }
     .tab-btn {
-      padding: 7px 8px;
+      padding: 8px 8px;
       font-size: 0.84rem;
-      font-weight: 800;
-      border-radius: 7px;
-      background: transparent;
+      font-weight: 900;
+      border-radius: 8px;
+      background: #f8fafc;
       color: #475569;
-      border: 1px solid transparent;
+      border: 2px solid transparent;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .tab-btn.activa {
-      background: #ecfdf5;
-      color: #065f46;
-      border-color: #34d399;
-      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.18);
+      background: #059669;
+      color: #ffffff;
+      border-color: #047857;
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.3);
     }
     .tab-btn.activa.tab-web {
-      color: #9a3412;
-      background: #fff7ed;
-      border-color: #fb923c;
-      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
+      background: #ea580c;
+      color: #ffffff;
+      border-color: #c2410c;
+      box-shadow: 0 4px 10px rgba(234, 88, 12, 0.32);
     }
 
     .banner-modo-activo {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.78rem;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.8rem;
       font-weight: 900;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
       margin-bottom: 9px;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1.5px solid #10b981;
+      background: #065f46;
+      color: #ecfdf5;
+      border: 2px solid #059669;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.22);
     }
     .banner-modo-activo.modo-web {
-      background: #fff7ed;
-      color: #9a3412;
-      border-color: #f97316;
+      background: #9a3412;
+      color: #fff7ed;
+      border-color: #ea580c;
+      box-shadow: 0 3px 8px rgba(234, 88, 12, 0.24);
+    }
+    .pill-rango {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
     }
 
     .panel-modo-sin {
-      background: #f0fdf4;
-      border: 1.5px solid #86efac;
+      background: linear-gradient(180deg, #dcfce7 0%, #f0fdf4 100%);
+      border: 2.5px solid #059669;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.14);
       border-radius: 12px;
       padding: 10px 11px;
       margin-top: 8px;
     }
     .panel-modo-web {
-      background: #fff7ed;
-      border: 1.5px solid #fdba74;
+      background: linear-gradient(180deg, #ffedd5 0%, #fff7ed 100%);
+      border: 2.5px solid #ea580c;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.16);
       border-radius: 12px;
       padding: 10px 11px;
       margin-top: 8px;
     }
 
     .ultimo-box {
-      background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%);
-      border-left: 4px solid #10b981;
-      border-top: 1px solid #e2e8f0;
-      border-right: 1px solid #e2e8f0;
-      border-bottom: 1px solid #cbd5e1;
+      background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+      border-left: 6px solid #059669;
+      border-top: 1px solid #86efac;
+      border-right: 1px solid #86efac;
+      border-bottom: 1px solid #86efac;
       padding: 8px 12px;
       border-radius: 10px;
       margin-bottom: 10px;
@@ -186,21 +196,24 @@
       transition: background 0.2s ease, border-color 0.2s ease;
     }
     .ultimo-box.ultimo-web {
-      background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
-      border-left-color: #f97316;
+      background: linear-gradient(135deg, #ffedd5 0%, #fff7ed 100%);
+      border-left-color: #ea580c;
+      border-top-color: #fdba74;
+      border-right-color: #fdba74;
+      border-bottom-color: #fdba74;
     }
     .ultimo-titulo {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      color: #047857;
-      font-weight: 800;
+      color: #065f46;
+      font-weight: 900;
       letter-spacing: 0.5px;
     }
     .ultimo-box.ultimo-web .ultimo-titulo {
       color: #9a3412;
     }
     .ultimo-valor {
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       font-weight: 900;
       color: #0f172a;
       margin: 1px 0;
@@ -208,7 +221,7 @@
     .ultimo-detalle {
       font-size: 0.8rem;
       color: #334155;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     label {
@@ -229,6 +242,16 @@
       background: #ffffff;
       color: var(--ink-main);
       font-weight: 600;
+    }
+    .panel-modo-sin input:focus {
+      outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+    }
+    .panel-modo-web input:focus {
+      outline: none;
+      border-color: #ea580c;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
     }
     select:focus, input:focus {
       outline: none;
@@ -255,35 +278,36 @@
       margin-top: 2px;
     }
     .btn-siguiente-style {
-      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
       color: white;
       flex: 2.3;
       font-size: 0.98rem;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.28);
     }
     .btn-siguiente-web {
       background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
       color: white;
       flex: 2.3;
       font-size: 0.98rem;
+      box-shadow: 0 3px 8px rgba(234, 88, 12, 0.28);
     }
     .btn-config-style {
-      background: #64748b;
+      background: #475569;
       color: white;
       flex: 0.95;
       font-size: 0.78rem;
       padding: 6px 4px;
     }
     .btn-reset-mini {
-      background: #e2e8f0;
-      color: #334155;
-      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #94a3b8;
       flex: 0.75;
       font-size: 0.78rem;
       padding: 6px 4px;
     }
     .btn-reset-mini:hover {
-      background: #cbd5e1;
-      color: #0f172a;
+      background: #e2e8f0;
     }
 
     .btn-llamar-style {
@@ -445,7 +469,7 @@
 
     <div class="banner-modo-activo" id="banner-modo-activo">
       <span id="texto-modo-activo">🟢 MODO ACTIVO: SIN TURNO</span>
-      <span id="rango-modo-activo">00..99</span>
+      <span class="pill-rango" id="rango-modo-activo">00..99</span>
     </div>
 
     <div class="ultimo-box" id="box-ultimo-llamado">
@@ -514,7 +538,7 @@
 
     <div class="atajos-info">
       ⌨️ <b>Atajos:</b> <b>Enter</b> = Siguiente (fuera de campos) | <b>Enter</b> en texto = Llamar | <b>Alt+R</b> = Repetir<br>
-      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Revisá el color/modo antes de llamar
+      🖥️ <b>Puesto:</b> 1 sola pestaña abierta • Verde = Sin Turno | Naranja = Turno Página
     </div>
 
     <hr class="separador">
